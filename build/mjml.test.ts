@@ -148,6 +148,16 @@ test('fails when MJML validation fails', async () => {
     expect(result.stderr).toBe('');
 });
 
+test('echoes template content in validation errors', async () => {
+    const result = await runMjml([
+        '<mjml><mj-body><mj-section><mj-column><mj-text PII-MARKER-7731="x">Hello</mj-text></mj-column></mj-section></mj-body></mjml>',
+        '{"validationLevel":"strict"}',
+    ]);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toContain('Attribute PII-MARKER-7731 is illegal');
+});
+
 async function runMjml(args: string[]) {
     const process = Bun.spawn(['bun', 'build/mjml.ts', ...args], {
         cwd: import.meta.dir.replace(/\/build$/, ''),

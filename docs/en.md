@@ -329,6 +329,30 @@ Our package will validate the MJML using the `soft` validation level by default.
 - `soft` - Your document is going through validation and is rendered, even if it has errors
 - `skip` - Your document is rendered without going through validation.
 
+## Render Failures
+
+When MJML fails to render, `render()` throws a `DefectiveCode\MJML\Exceptions\RenderException`, which extends
+`Exception`:
+
+```php
+use DefectiveCode\MJML\MJML;
+use DefectiveCode\MJML\Exceptions\RenderException;
+
+try {
+    $html = (new MJML)->render($mjml);
+} catch (RenderException $exception) {
+    $exitCode = $exception->getExitCode();
+    $output = $exception->getOutput();
+}
+```
+
+The exception message only includes the exit code. `getOutput()` returns the MJML binary's output, which can quote your
+template, such as attribute names, attribute values and file paths. If your templates contain personal data, don't send
+the output to logs or error trackers.
+
+The `isValid` method returns `false` for validation errors and throws a `RenderException` for any other failure from the
+MJML binary.
+
 ## File Path
 
 Our package will use the `.` directory by default. You may change this by calling the `filePath(string $path)` method.
