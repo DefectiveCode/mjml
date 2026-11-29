@@ -15,4 +15,9 @@ class MJMLExtension extends AbstractExtension
             new TwigFilter('mjml_to_html', [MJMLRuntime::class, 'render'], ['is_safe' => ['html']]),
         ];
     }
+
+    public function getNodeVisitors(): array
+    {
+        return [new MJMLNodeVisitor];
+    }
 }

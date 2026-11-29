@@ -18,7 +18,7 @@ class Kernel extends BaseKernel implements CompilerPassInterface
      * @param  array<string, mixed>  $mjml
      * @param  array<string, mixed>  $twig
      */
-    public function __construct(protected string $directory, protected array $mjml = [], protected array $twig = [])
+    public function __construct(protected string $directory, protected array $mjml = [], protected array $twig = [], protected bool $useYield = false)
     {
         parent::__construct('test', true);
     }
@@ -31,6 +31,7 @@ class Kernel extends BaseKernel implements CompilerPassInterface
     public function registerContainerConfiguration(LoaderInterface $loader): void
     {
         $loader->load(function (ContainerBuilder $container): void {
+            $container->setParameter('kernel.enabled_locales', []);
             $container->loadFromExtension('mjml', $this->mjml);
             $container->loadFromExtension('twig', ['default_path' => $this->directory.'/templates', 'strict_variables' => true, ...$this->twig]);
         });
@@ -40,7 +41,14 @@ class Kernel extends BaseKernel implements CompilerPassInterface
     {
         $container->removeDefinition('twig.error_renderer.html');
         $container->getDefinition('mjml')->setClass(FakeMJML::class);
-        $container->getDefinition('twig')->setPublic(true);
+        $container->getDefinition('twig.loader.native_filesystem')->replaceArgument(1, '/');
+        $twig = $container->getDefinition('twig')->setPublic(true);
+        $twig->replaceArgument(1, [...(array) $twig->getArgument(1), 'use_yield' => $this->useYield]);
+    }
+
+    protected function getContainerClass(): string
+    {
+        return 'MJMLContainer'.hash('xxh128', $this->directory);
     }
 
     public function getProjectDir(): string

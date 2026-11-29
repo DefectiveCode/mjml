@@ -34,8 +34,14 @@
     "symfony/config": "^7.4.5 || ^8.0.5",
     "symfony/dependency-injection": "^7.4.5 || ^8.0.5",
     "symfony/http-kernel": "^7.4.5 || ^8.0.5",
+    "symfony/mime": "^7.4.5 || ^8.0.5",
+    "symfony/translation": "^7.4.5 || ^8.0.5",
+    "symfony/twig-bridge": "^7.4.5 || ^8.0.5",
     "symfony/twig-bundle": "^7.4.5 || ^8.0.5",
     "twig/twig": "^3.21"
+  },
+  "conflict": {
+    "twig/twig": "<3.21"
   },
   "suggest": {
     "symfony/twig-bundle": "Required to use MJML in Twig templates with Symfony."

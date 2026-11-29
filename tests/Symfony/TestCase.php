@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DefectiveCode\MJML\Tests\Symfony;
 
+use Illuminate\Support\Str;
 use Symfony\Component\Filesystem\Filesystem;
 use PHPUnit\Framework\TestCase as BaseTestCase;
 use DefectiveCode\MJML\Tests\Symfony\Fixtures\Kernel;
@@ -32,9 +33,9 @@ abstract class TestCase extends BaseTestCase
      * @param  array<string, mixed>  $mjml
      * @param  array<string, mixed>  $twig
      */
-    protected function boot(array $templates = [], array $mjml = [], array $twig = []): Kernel
+    protected function boot(array $templates = [], array $mjml = [], array $twig = [], bool $useYield = false): Kernel
     {
-        $directory = realpath(sys_get_temp_dir()).'/mjml-symfony-'.bin2hex(random_bytes(8));
+        $directory = realpath(sys_get_temp_dir()).'/mjml-symfony-'.Str::random(16);
         $filesystem = new Filesystem;
         $filesystem->mkdir($directory.'/templates');
 
@@ -42,7 +43,7 @@ abstract class TestCase extends BaseTestCase
             $filesystem->dumpFile($directory.'/templates/'.$name, $source);
         }
 
-        $this->kernel = new Kernel($directory, ['minify' => false, ...$mjml], $twig);
+        $this->kernel = new Kernel($directory, ['minify' => false, ...$mjml], $twig, $useYield);
         $this->kernel->boot();
 
         return $this->kernel;
