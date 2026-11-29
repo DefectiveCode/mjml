@@ -11,10 +11,12 @@ on:
     paths:
       - VERSION
       - build/**
+      - src/PullBinary.php
       - .github/workflows/linux-binaries.yml
   push:
     paths:
       - build/**
+      - src/PullBinary.php
       - .github/workflows/linux-binaries.yml
 
 permissions:
@@ -45,7 +47,7 @@ jobs:
               changed=$(git diff --name-only HEAD^1 HEAD)
               sources=()
               if grep -qx 'VERSION' <<< "$changed"; then sources+=(cdn); fi
-              if grep -qE '^(build/|\.github/workflows/linux-binaries\.yml$)' <<< "$changed"; then sources+=(build); fi
+              if grep -qE '^(build/|src/PullBinary\.php$|\.github/workflows/linux-binaries\.yml$)' <<< "$changed"; then sources+=(build); fi
               sources=$(jq -cn '$ARGS.positional' --args "${sources[@]}")
               ;;
           esac
