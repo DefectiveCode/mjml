@@ -13,6 +13,11 @@ This release raises the platform requirements. The MJML engine version is unchan
 5. Render failures throw `DefectiveCode\MJML\Exceptions\RenderException`, which extends `Exception`. The exception message
    is now `MJML failed to render with exit code {code}.` instead of the MJML binary's output. If your code reads that output
    from `getMessage()`, such as to look for `ValidationError`, use `getOutput()` instead.
+6. The package sends templates to the MJML binary in a new way, so 4.x only works with the 4.x binaries. The `PullBinary`
+   Composer hook downloads them on `composer update`. If you deploy with `composer install --no-scripts`, or copy or cache
+   the `bin/` directory yourself, make sure the 4.x binaries replace the 3.x ones.
+7. Rendering now uses `proc_open()` instead of `exec()`. If your server lists `proc_open` in PHP's `disable_functions`,
+   remove it from that list.
 
 ## Upgrading from 3.0 to 3.1
 

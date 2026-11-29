@@ -16,36 +16,29 @@ afterEach(() => {
     }
 });
 
-test('renders inline MJML content', async () => {
-    const result = await runMjml([mjml('Hello Inline'), '{}']);
+test('renders large MJML from stdin without truncating the output', async () => {
+    const rows = Array.from({ length: 20000 }, (_, row) => `Row ${row}`).join(' ');
+    const result = await runMjml(mjml(rows));
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain('Hello Inline');
-    expect(result.stderr).toBe('');
+    expect(result.stdout).toContain('Row 0 Row 1');
+    expect(result.stdout).toContain('Row 19999');
+    expect(result.stdout.trimEnd().endsWith('</html>')).toBe(true);
 });
 
-test('renders MJML content from a file argument', async () => {
-    const filePath = createTempMjmlFile('Hello File');
-    const result = await runMjml([`--mjml-file=${filePath}`, '{}']);
+test('renders MJML content from stdin', async () => {
+    const result = await runMjml(mjml('Hello Stdin'), '{}');
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain('Hello File');
+    expect(result.stdout).toContain('Hello Stdin');
     expect(result.stderr).toBe('');
-});
-
-test('passes options to file argument renders', async () => {
-    const filePath = createTempMjmlFile('Hello Beautify');
-    const result = await runMjml([`--mjml-file=${filePath}`, '{"beautify":true}']);
-
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain('Hello Beautify');
 });
 
 test('maps beautify options before formatting output', async () => {
-    const result = await runMjml([
+    const result = await runMjml(
         mjml('Hello Custom Beautify'),
-        '{"beautify":true,"beautifyOptions":{"indentSize":6,"wrapAttributesIndentSize":6,"maxPreserveNewlines":0,"preserveNewlines":false}}',
-    ]);
+        '{"beautify":true,"beautifyOptions":{"indentSize":6,"wrapAttributesIndentSize":6,"maxPreserveNewlines":0,"preserveNewlines":false}}'
+    );
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('Hello Custom Beautify');
@@ -53,18 +46,18 @@ test('maps beautify options before formatting output', async () => {
     expect(result.stderr).toBe('');
 
     const spaced = '<mjml><mj-body><mj-raw><div>alpha</div>\n\n\n\n<div>omega</div></mj-raw></mj-body></mjml>';
-    const collapsed = await runMjml([spaced, '{"beautify":true,"beautifyOptions":{"preserveNewlines":true}}']);
-    const limited = await runMjml([spaced, '{"beautify":true,"beautifyOptions":{"preserveNewlines":true,"maxPreserveNewlines":2}}']);
+    const collapsed = await runMjml(spaced, '{"beautify":true,"beautifyOptions":{"preserveNewlines":true}}');
+    const limited = await runMjml(spaced, '{"beautify":true,"beautifyOptions":{"preserveNewlines":true,"maxPreserveNewlines":2}}');
 
     expect(collapsed.stdout).toMatch(/alpha<\/div>\n *<div>omega/);
     expect(limited.stdout).toMatch(/alpha<\/div>\n\n\n *<div>omega/);
 });
 
 test('strips wrapper-only options before rendering', async () => {
-    const result = await runMjml([
+    const result = await runMjml(
         mjml('Hello Wrapper Options'),
-        '{"minify":true,"minifyOptions":{"collapseWhitespace":false},"beautify":false,"beautifyOptions":{"indentSize":8}}',
-    ]);
+        '{"minify":true,"minifyOptions":{"collapseWhitespace":false},"beautify":false,"beautifyOptions":{"indentSize":8}}'
+    );
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('Hello Wrapper Options');
@@ -73,7 +66,7 @@ test('strips wrapper-only options before rendering', async () => {
 
 test('ignores includes by default', async () => {
     const filePath = createTempIncludeFile('Ignored Include');
-    const result = await runMjml([mjmlInclude(filePath), '{}']);
+    const result = await runMjml(mjmlInclude(filePath), '{}');
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).not.toContain('Ignored Include');
@@ -86,7 +79,7 @@ test('renders includes when explicitly enabled', async () => {
 
     writeFileSync(includePath, '<mj-text>Allowed Include</mj-text>');
 
-    const result = await runMjml([mjmlInclude('header.mjml'), JSON.stringify({ filePath: directory, ignoreIncludes: false })]);
+    const result = await runMjml(mjmlInclude('header.mjml'), JSON.stringify({ filePath: directory, ignoreIncludes: false }));
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('Allowed Include');
@@ -97,10 +90,7 @@ test('renders without a denied include under strict validation', async () => {
     const sandbox = createTempDirectory();
     const deniedInclude = createTempIncludeFile('Private Include');
 
-    const result = await runMjml([
-        mjmlInclude(deniedInclude),
-        JSON.stringify({ filePath: sandbox, ignoreIncludes: false, validationLevel: 'strict' }),
-    ]);
+    const result = await runMjml(mjmlInclude(deniedInclude), JSON.stringify({ filePath: sandbox, ignoreIncludes: false, validationLevel: 'strict' }));
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).not.toContain('Private Include');
@@ -108,31 +98,15 @@ test('renders without a denied include under strict validation', async () => {
 });
 
 test('fails when no MJML content is provided', async () => {
-    const result = await runMjml([]);
+    const result = await runMjml('');
 
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toContain('No MJML content provided.');
     expect(result.stderr).toBe('');
 });
 
-test('fails when a file argument has no path', async () => {
-    const result = await runMjml(['--mjml-file=', '{}']);
-
-    expect(result.exitCode).toBe(1);
-    expect(result.stdout).toContain('No MJML input file path provided.');
-    expect(result.stderr).toBe('');
-});
-
-test('fails when a file argument points to a missing file', async () => {
-    const result = await runMjml([`--mjml-file=${join(tmpdir(), 'mjml-missing-input-file')}`, '{}']);
-
-    expect(result.exitCode).toBe(1);
-    expect(result.stdout).toContain('ENOENT');
-    expect(result.stderr).toBe('');
-});
-
 test('fails when options are invalid JSON', async () => {
-    const result = await runMjml([mjml('Hello Invalid JSON'), '{bad-json']);
+    const result = await runMjml(mjml('Hello Invalid JSON'), '{bad-json');
 
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toContain('JSON Parse error');
@@ -140,7 +114,7 @@ test('fails when options are invalid JSON', async () => {
 });
 
 test('fails when MJML validation fails', async () => {
-    const result = await runMjml([invalidMjml(), '{"validationLevel":"strict"}']);
+    const result = await runMjml(invalidMjml(), '{"validationLevel":"strict"}');
 
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toContain('ValidationError');
@@ -149,18 +123,19 @@ test('fails when MJML validation fails', async () => {
 });
 
 test('echoes template content in validation errors', async () => {
-    const result = await runMjml([
+    const result = await runMjml(
         '<mjml><mj-body><mj-section><mj-column><mj-text PII-MARKER-7731="x">Hello</mj-text></mj-column></mj-section></mj-body></mjml>',
-        '{"validationLevel":"strict"}',
-    ]);
+        '{"validationLevel":"strict"}'
+    );
 
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toContain('Attribute PII-MARKER-7731 is illegal');
 });
 
-async function runMjml(args: string[]) {
-    const process = Bun.spawn(['bun', 'build/mjml.ts', ...args], {
+async function runMjml(input: string, options = '{}') {
+    const process = Bun.spawn(['bun', 'build/mjml.ts', options], {
         cwd: import.meta.dir.replace(/\/build$/, ''),
+        stdin: new Blob([input]),
         stderr: 'pipe',
         stdout: 'pipe',
     });
@@ -172,15 +147,6 @@ async function runMjml(args: string[]) {
         stderr,
         stdout,
     };
-}
-
-function createTempMjmlFile(text: string) {
-    const directory = createTempDirectory();
-    const filePath = join(directory, 'email.mjml');
-
-    writeFileSync(filePath, mjml(text));
-
-    return filePath;
 }
 
 function createTempIncludeFile(text: string) {

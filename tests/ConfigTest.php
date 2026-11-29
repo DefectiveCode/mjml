@@ -28,10 +28,21 @@ class ConfigTest extends TestCase
     }
 
     #[Test]
+    public function itResolvesRelativeIncludePathsAgainstTheCurrentDirectory(): void
+    {
+        $relative = (new Config)->filePath('emails')->includePath(['partials', '/srv/shared'])->toJson();
+        $absolute = (new Config)->filePath('/srv/emails')->includePath('/srv/partials')->toJson();
+
+        $this->assertStringContainsString('"filePath":'.json_encode(getcwd().'/emails'), $relative);
+        $this->assertStringContainsString('"includePath":'.json_encode([getcwd().'/partials', '/srv/shared']), $relative);
+        $this->assertStringContainsString('"filePath":"\/srv\/emails","includePath":"\/srv\/partials"', $absolute);
+    }
+
+    #[Test]
     public function itReturnsAJsonObjectOfTheConfig(): void
     {
         $this->assertEquals(
-            '{"fonts":{"Open Sans":"https:\/\/fonts.googleapis.com\/css?family=Open+Sans:300,400,500,700","Droid Sans":"https:\/\/fonts.googleapis.com\/css?family=Droid+Sans:300,400,500,700","Lato":"https:\/\/fonts.googleapis.com\/css?family=Lato:300,400,500,700","Roboto":"https:\/\/fonts.googleapis.com\/css?family=Roboto:300,400,500,700","Ubuntu":"https:\/\/fonts.googleapis.com\/css?family=Ubuntu:300,400,500,700"},"keepComments":true,"ignoreIncludes":true,"beautify":false,"beautifyOptions":{"indentSize":2,"wrapAttributesIndentSize":2,"maxPreserveNewlines":0,"preserveNewlines":false},"minify":false,"validationLevel":"soft","filePath":".","includePath":null,"juiceOptions":[],"juicePreserveTags":[]}',
+            '{"fonts":{"Open Sans":"https:\/\/fonts.googleapis.com\/css?family=Open+Sans:300,400,500,700","Droid Sans":"https:\/\/fonts.googleapis.com\/css?family=Droid+Sans:300,400,500,700","Lato":"https:\/\/fonts.googleapis.com\/css?family=Lato:300,400,500,700","Roboto":"https:\/\/fonts.googleapis.com\/css?family=Roboto:300,400,500,700","Ubuntu":"https:\/\/fonts.googleapis.com\/css?family=Ubuntu:300,400,500,700"},"keepComments":true,"ignoreIncludes":true,"beautify":false,"beautifyOptions":{"indentSize":2,"wrapAttributesIndentSize":2,"maxPreserveNewlines":0,"preserveNewlines":false},"minify":false,"validationLevel":"soft","filePath":'.json_encode(getcwd().'/.').',"includePath":null,"juiceOptions":[],"juicePreserveTags":[]}',
             (new Config)->toJson()
         );
     }

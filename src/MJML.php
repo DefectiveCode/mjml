@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace DefectiveCode\MJML;
 
-use Exception;
 use TypeError;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 use Illuminate\Support\Traits\ForwardsCalls;
 use DefectiveCode\MJML\Exceptions\RenderException;
 
@@ -35,10 +35,6 @@ use DefectiveCode\MJML\Exceptions\RenderException;
 class MJML
 {
     use ForwardsCalls;
-
-    protected const int MAX_INLINE_ARGUMENT_LENGTH = 30000;
-
-    protected const string FILE_ARGUMENT_PREFIX = '--mjml-file=';
 
     protected Config $config;
 
@@ -69,18 +65,9 @@ class MJML
 
     public function render(string $mjml): string
     {
-        $inputFile = $this->writeLargeMjmlToInputFile($mjml);
+        [$output, $code] = $this->exec($mjml, $this->config->toJson());
 
-        try {
-            $mjmlArgument = $inputFile === null ? $mjml : self::FILE_ARGUMENT_PREFIX.$inputFile;
-            $options = escapeshellarg($this->config->toJson());
-
-            [$output, $code] = $this->exec(escapeshellarg($mjmlArgument)." {$options}");
-        } finally {
-            $this->deleteInputFile($inputFile);
-        }
-
-        if ($code > 0) {
+        if ($code !== 0) {
             throw new RenderException($output, $code);
         }
 
@@ -101,50 +88,6 @@ class MJML
         $html = preg_replace('/\s+/', ' ', $html) ?? throw new RuntimeException(preg_last_error_msg());
 
         return trim($html);
-    }
-
-    protected function writeLargeMjmlToInputFile(string $mjml): ?string
-    {
-        if (strlen($mjml) <= self::MAX_INLINE_ARGUMENT_LENGTH) {
-            return null;
-        }
-
-        $inputFile = $this->createInputFile();
-
-        if ($inputFile === null) {
-            throw new Exception('Unable to create MJML input file.');
-        }
-
-        if ($this->writeInputFile($inputFile, $mjml)) {
-            return $inputFile;
-        }
-
-        $this->deleteInputFile($inputFile);
-
-        throw new Exception('Unable to write MJML input file.');
-    }
-
-    protected function createInputFile(): ?string
-    {
-        return tempnam(sys_get_temp_dir(), 'mjml_input') ?: null;
-    }
-
-    protected function writeInputFile(string $inputFile, string $mjml): bool
-    {
-        return file_put_contents($inputFile, $mjml) !== false;
-    }
-
-    protected function deleteInputFile(?string $inputFile): void
-    {
-        if ($inputFile === null) {
-            return;
-        }
-
-        if (! file_exists($inputFile)) {
-            return;
-        }
-
-        @unlink($inputFile);
     }
 
     public function getConfig(): Config
@@ -170,19 +113,13 @@ class MJML
     /**
      * @return array{string, int}
      */
-    protected function exec(string $arguments): array
+    protected function exec(string $mjml, string $options): array
     {
         $binary = PullBinary::resolveBinaryPath(php_uname('s'), php_uname('m'));
 
-        $output = tempnam(sys_get_temp_dir(), 'mjml_output');
+        $process = new Process([$binary, $options], cwd: dirname($binary), input: $mjml);
+        $code = $process->run();
 
-        exec("{$binary} {$arguments} > {$output} 2>&1", result_code: $code);
-
-        $contents = file_get_contents($output);
-
-        return [
-            $contents === false ? throw new RuntimeException('Unable to read MJML output file.') : $contents,
-            $code,
-        ];
+        return [$code === 0 ? $process->getOutput() : $process->getOutput().$process->getErrorOutput(), $code];
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace DefectiveCode\MJML\Tests;
 
 use Exception;
-use TypeError;
 use Mockery\MockInterface;
 use Illuminate\Support\Arr;
 use DefectiveCode\MJML\MJML;
@@ -42,9 +41,7 @@ class MJMLTest extends TestCase
 
         $mjml->shouldReceive('exec')
             ->once()
-            ->withArgs(function (string $args): bool {
-                return str_contains($args, $this->validMjml) && ! str_contains($args, '--mjml-file=');
-            })
+            ->with($this->validMjml, (new Config)->toJson())
             ->andReturn([
                 '<html></html>',
                 0,
@@ -54,209 +51,20 @@ class MJMLTest extends TestCase
     }
 
     #[Test]
-    public function itPassesLargeMjmlToTheMJMLBinaryByFilePath(): void
+    public function itPassesLargeMjmlToTheMJMLBinaryUnchanged(): void
     {
         $largeMjml = $this->largeMjml();
-        $inputFile = null;
         $mjml = $this->mockShellCall();
 
         $mjml->shouldReceive('exec')
             ->once()
-            ->withArgs(function (string $args) use ($largeMjml, &$inputFile): bool {
-                if (str_contains($args, $largeMjml)) {
-                    return false;
-                }
-
-                if (! preg_match("/'--mjml-file=([^']+)'/", $args, $matches)) {
-                    return false;
-                }
-
-                $inputFile = $matches[1];
-
-                return file_exists($inputFile) && file_get_contents($inputFile) === $largeMjml;
-            })
+            ->with($largeMjml, (new Config)->toJson())
             ->andReturn([
                 '<html></html>',
                 0,
             ]);
 
         $mjml->render($largeMjml);
-
-        $this->assertNotNull($inputFile);
-        $this->assertFileDoesNotExist($inputFile);
-    }
-
-    #[Test]
-    public function itPassesThresholdSizedMjmlInline(): void
-    {
-        $mjmlContent = str_repeat('A', 30000 - strlen($this->mjmlWrapper('')));
-        $thresholdMjml = $this->mjmlWrapper($mjmlContent);
-        $mjml = $this->mockShellCall();
-
-        $mjml->shouldReceive('exec')
-            ->once()
-            ->withArgs(function (string $args) use ($thresholdMjml): bool {
-                return str_contains($args, $thresholdMjml) && ! str_contains($args, '--mjml-file=');
-            })
-            ->andReturn([
-                '<html></html>',
-                0,
-            ]);
-
-        $mjml->render($thresholdMjml);
-    }
-
-    #[Test]
-    public function itPassesAboveThresholdMjmlByFilePath(): void
-    {
-        $mjmlContent = str_repeat('A', 30001 - strlen($this->mjmlWrapper('')));
-        $aboveThresholdMjml = $this->mjmlWrapper($mjmlContent);
-        $inputFile = null;
-        $mjml = $this->mockShellCall();
-
-        $mjml->shouldReceive('exec')
-            ->once()
-            ->withArgs(function (string $args) use ($aboveThresholdMjml, &$inputFile): bool {
-                if (str_contains($args, $aboveThresholdMjml)) {
-                    return false;
-                }
-
-                if (! preg_match("/'--mjml-file=([^']+)'/", $args, $matches)) {
-                    return false;
-                }
-
-                $inputFile = $matches[1];
-
-                return file_exists($inputFile) && file_get_contents($inputFile) === $aboveThresholdMjml;
-            })
-            ->andReturn([
-                '<html></html>',
-                0,
-            ]);
-
-        $mjml->render($aboveThresholdMjml);
-
-        $this->assertNotNull($inputFile);
-        $this->assertFileDoesNotExist($inputFile);
-    }
-
-    #[Test]
-    public function itRemovesLargeMjmlInputFileWhenRenderingFails(): void
-    {
-        $largeMjml = $this->largeMjml();
-        $inputFile = null;
-        $exceptionThrown = false;
-        $mjml = $this->mockShellCall();
-
-        $mjml->shouldReceive('exec')
-            ->once()
-            ->withArgs(function (string $args) use (&$inputFile): bool {
-                if (! preg_match("/'--mjml-file=([^']+)'/", $args, $matches)) {
-                    return false;
-                }
-
-                $inputFile = $matches[1];
-
-                return file_exists($inputFile);
-            })
-            ->andReturn([
-                'Invalid MJML',
-                1,
-            ]);
-
-        try {
-            $mjml->render($largeMjml);
-        } catch (RenderException $exception) {
-            $exceptionThrown = true;
-
-            $this->assertSame('Invalid MJML', $exception->getOutput());
-        }
-
-        $this->assertTrue($exceptionThrown);
-        $this->assertNotNull($inputFile);
-        $this->assertFileDoesNotExist($inputFile);
-    }
-
-    #[Test]
-    public function itRemovesLargeMjmlInputFileWhenPreparingArgumentsFails(): void
-    {
-        $largeMjml = $this->largeMjml();
-        $inputFile = tempnam(sys_get_temp_dir(), 'mjml_input');
-        $handle = fopen(__FILE__, 'r');
-        $this->assertIsResource($handle);
-        $exceptionThrown = false;
-        $config = new Config;
-        $config->fonts = [$handle];
-
-        file_put_contents($inputFile, $largeMjml);
-
-        $mjml = $this->mockShellCall($config);
-
-        $mjml->shouldReceive('writeLargeMjmlToInputFile')
-            ->once()
-            ->andReturn($inputFile);
-
-        $mjml->shouldReceive('exec')
-            ->never();
-
-        try {
-            $mjml->render($largeMjml);
-        } catch (TypeError $exception) {
-            $exceptionThrown = true;
-        } finally {
-            fclose($handle);
-        }
-
-        $this->assertTrue($exceptionThrown);
-        $this->assertFileDoesNotExist($inputFile);
-    }
-
-    #[Test]
-    public function itThrowsWhenLargeMjmlInputFileCannotBeCreated(): void
-    {
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Unable to create MJML input file.');
-
-        $mjml = $this->mockShellCall();
-
-        $mjml->shouldReceive('createInputFile')
-            ->once()
-            ->andReturn(null);
-
-        $mjml->shouldReceive('exec')
-            ->never();
-
-        $mjml->render($this->largeMjml());
-    }
-
-    #[Test]
-    public function itRemovesInputFileWhenLargeMjmlCannotBeWritten(): void
-    {
-        $inputFile = tempnam(sys_get_temp_dir(), 'mjml_input');
-        $exceptionThrown = false;
-        $mjml = $this->mockShellCall();
-
-        $mjml->shouldReceive('createInputFile')
-            ->once()
-            ->andReturn($inputFile);
-
-        $mjml->shouldReceive('writeInputFile')
-            ->once()
-            ->andReturn(false);
-
-        $mjml->shouldReceive('exec')
-            ->never();
-
-        try {
-            $mjml->render($this->largeMjml());
-        } catch (Exception $exception) {
-            $exceptionThrown = true;
-
-            $this->assertSame('Unable to write MJML input file.', $exception->getMessage());
-        }
-
-        $this->assertTrue($exceptionThrown);
-        $this->assertFileDoesNotExist($inputFile);
     }
 
     #[Test]
@@ -266,9 +74,7 @@ class MJMLTest extends TestCase
 
         $mjml->shouldReceive('exec')
             ->once()
-            ->withArgs(function (string $args): bool {
-                return str_contains($args, (new Config)->toJson());
-            })
+            ->withArgs(fn (string $input, string $options): bool => $options === (new Config)->toJson())
             ->andReturn([
                 '<html></html>',
                 0,
@@ -284,9 +90,7 @@ class MJMLTest extends TestCase
 
         $mjml->shouldReceive('exec')
             ->once()
-            ->withArgs(function (string $args): bool {
-                return str_contains($args, (new Config)->toJson());
-            })
+            ->withArgs(fn (string $input, string $options): bool => $options === (new Config)->toJson())
             ->andReturn([
                 'ValidationError: Attribute PII-MARKER-7731 is illegal',
                 2,
@@ -310,9 +114,7 @@ class MJMLTest extends TestCase
 
         $mjml->shouldReceive('exec')
             ->once()
-            ->withArgs(function (string $args): bool {
-                return str_contains($args, '"validationLevel":"strict"');
-            })
+            ->withArgs(fn (string $input, string $options): bool => str_contains($options, '"validationLevel":"strict"'))
             ->andReturn([
                 '<html></html>',
                 0,
@@ -364,6 +166,18 @@ class MJMLTest extends TestCase
     }
 
     #[Test]
+    public function itDeletesItsTempFilesAfterRendering(): void
+    {
+        $tempFiles = fn (): array => File::glob(sys_get_temp_dir().'/mjml_{input,output}*', GLOB_BRACE);
+        $before = $tempFiles();
+
+        rescue(fn () => (new MJML)->render($this->validMjml), report: false);
+        rescue(fn () => (new MJML)->render($this->largeMjml()), report: false);
+
+        $this->assertSame($before, $tempFiles());
+    }
+
+    #[Test]
     public function itReturnsTheConfig(): void
     {
         $mjml = new MJML;
@@ -381,9 +195,7 @@ class MJMLTest extends TestCase
 
         $mjml->shouldReceive('exec')
             ->once()
-            ->withArgs(function (string $args): bool {
-                return str_contains($args, (new Config)->toJson());
-            })
+            ->withArgs(fn (string $input, string $options): bool => $options === (new Config)->toJson())
             ->andReturn([
                 '<html></html>',
                 0,
