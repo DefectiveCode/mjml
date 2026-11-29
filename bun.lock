@@ -8,7 +8,6 @@
         "js-beautify": "^2.0.3",
         "lodash": "^4.18.1",
         "mjml": "^5.4.1",
-        "snakecase": "^1.0.0",
       },
       "devDependencies": {
         "@prettier/plugin-xml": "^3.4.2",
@@ -440,8 +439,6 @@
     "semver": ["semver@7.8.6", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw=="],
 
     "slick": ["slick@1.12.2", "", {}, "sha512-4qdtOGcBjral6YIBCWJ0ljFSKNLz9KkhbWtuGvUyRowl1kxfuE1x/Z/aJcaiilpb3do9bl5K7/1h9XC5wWpY/A=="],
-
-    "snakecase": ["snakecase@1.0.0", "", {}, "sha512-wk29b810UOmGWIf7ROUbUPRAVFUht0JIyHxpk74BYFQHUbS2/tdtPRBL/U1+BoKX6e1fNPiMwg5Mf11R1y+KcQ=="],
 
     "sort-object-keys": ["sort-object-keys@1.1.3", "", {}, "sha512-855pvK+VkU7PaKYPc+Jjnmt4EzejQHyhhF33q31qG8x7maDzkeFhAAThdCYay11CISO+qAMwjOBP+fPZe0IPyg=="],
 

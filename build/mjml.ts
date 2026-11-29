@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import mjml2html from 'mjml';
 import { html } from 'js-beautify';
-import { snakecase } from 'snakecase';
+import snakeCase from 'lodash/snakeCase.js';
 import mapKeys from 'lodash/mapKeys.js';
 import merge from 'lodash/merge.js';
 
@@ -45,7 +45,7 @@ async function render() {
         const beautifyOptions = merge(
             defaultBeautifyConfig,
             mapKeys(options.beautifyOptions || {}, (value, key) => {
-                return snakecase(key);
+                return snakeCase(key);
             })
         );
 
