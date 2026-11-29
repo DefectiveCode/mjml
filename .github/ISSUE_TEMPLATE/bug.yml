@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Most MJML problems come from the binary that matches your server. Please fill in every field; a fix in a pull request is always welcome.
+        Most problems come from the MJML binary not matching your server, so the platform fields matter. A fix in a pull request is always welcome.
   - type: textarea
     id: what-happened
     attributes:
@@ -19,9 +19,9 @@ body:
     id: how-to-reproduce
     attributes:
       label: How to reproduce the bug
-      description: The smallest MJML template and PHP call that show the problem, plus any `mjml` config values you changed.
+      description: The smallest MJML template and PHP call that show the problem, plus any `mjml` config values you changed. For install problems, the Composer commands you ran.
       placeholder: |
-        MJML::render('<mjml><mj-body><mj-text>Hello</mj-text></mj-body></mjml>');
+        MJML::render('<mjml><mj-body><mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section></mj-body></mjml>');
     validations:
       required: true
   - type: textarea
@@ -49,9 +49,8 @@ body:
     id: laravel-version
     attributes:
       label: Laravel version
+      description: Leave empty if you use the package without Laravel.
       placeholder: 13.32.0
-    validations:
-      required: true
   - type: dropdown
     id: platform
     attributes:
@@ -71,19 +70,18 @@ body:
       description: Run `uname -m`.
       options:
         - arm64 / aarch64
-        - x64 / x86_64
+        - x64 / x86_64 / amd64
+        - Other
     validations:
       required: true
   - type: textarea
     id: binaries
     attributes:
       label: Composer scripts
-      description: The `PullBinary` entries from your `composer.json`.
+      description: The `scripts` section of your `composer.json`, including any `PullBinary` entries.
       render: json
       placeholder: |
         "post-autoload-dump": ["DefectiveCode\\MJML\\PullBinary::linux-x64"]
-    validations:
-      required: true
   - type: textarea
     id: environment
     attributes:
