@@ -20,8 +20,7 @@ async function render() {
         const mjmlContent = await Bun.stdin.text();
 
         if (!mjmlContent) {
-            console.log('No MJML content provided.');
-            process.exit(1);
+            return finish('No MJML content provided.', 1);
         }
 
         const options = JSON.parse(optionsInput);
@@ -44,10 +43,13 @@ async function render() {
             htmlOutput = html(htmlOutput, beautifyOptions);
         }
 
-        await Bun.write(Bun.stdout, `${htmlOutput}\n`);
-        process.exit(0);
+        await finish(htmlOutput, 0);
     } catch (exception) {
-        console.log((exception as Error).message);
-        process.exit(1);
+        await finish((exception as Error).message, 1);
     }
+}
+
+async function finish(output: string, exitCode: number) {
+    await Bun.write(Bun.stdout, `${output}\n`);
+    process.exit(exitCode);
 }
