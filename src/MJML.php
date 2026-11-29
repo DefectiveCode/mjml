@@ -117,7 +117,7 @@ class MJML
     {
         $binary = PullBinary::resolveBinaryPath(php_uname('s'), php_uname('m'));
 
-        $process = new Process([$binary, $options], input: $mjml);
+        $process = new Process([$binary, $options], cwd: dirname($binary), input: $mjml);
         $code = $process->run();
 
         return [$code === 0 ? $process->getOutput() : $process->getOutput().$process->getErrorOutput(), $code];

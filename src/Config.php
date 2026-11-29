@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DefectiveCode\MJML;
 
 use TypeError;
+use RuntimeException;
 use BadMethodCallException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -87,11 +88,20 @@ class Config
             'beautifyOptions' => $this->beautifyOptions,
             'minify' => $this->minify,
             'validationLevel' => $this->validationLevel->value,
-            'filePath' => $this->filePath,
-            'includePath' => $this->includePath,
+            'filePath' => $this->absolutePath($this->filePath),
+            'includePath' => is_array($this->includePath) ? array_map($this->absolutePath(...), $this->includePath) : ($this->includePath === null ? null : $this->absolutePath($this->includePath)),
             'juiceOptions' => $this->juiceOptions,
             'juicePreserveTags' => $this->juicePreserveTags,
         ]) ?: throw new TypeError(json_last_error_msg());
+    }
+
+    protected function absolutePath(string $path): string
+    {
+        if (Str::startsWith($path, '/')) {
+            return $path;
+        }
+
+        return (getcwd() ?: throw new RuntimeException('Unable to resolve the current directory.')).'/'.$path;
     }
 
     public function keepComments(): self
