@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace DefectiveCode\MJML;
 
 use Twig\Environment;
-use Illuminate\Support\Arr;
 use DefectiveCode\MJML\Twig\MJMLRuntime;
 use DefectiveCode\MJML\Twig\MJMLExtension;
 use Symfony\Component\DependencyInjection\Reference;
@@ -20,40 +19,48 @@ class MJMLBundle extends AbstractBundle
 {
     public function configure(DefinitionConfigurator $definition): void
     {
-        $defaults = new Config;
+        $defaults = (array) require __DIR__.'/config/mjml.php';
 
         $definition->rootNode()
             ->children()
             ->arrayNode('fonts')
             ->useAttributeAsKey('name')
             ->normalizeKeys(false)
-            ->defaultValue($defaults->fonts)
+            ->defaultValue($defaults['fonts'])
             ->scalarPrototype()->end()
             ->end()
-            ->booleanNode('keep_comments')->defaultValue($defaults->keepComments)->end()
-            ->booleanNode('ignore_includes')->defaultValue($defaults->ignoreIncludes)->end()
-            ->booleanNode('beautify')->defaultValue($defaults->beautify)->end()
+            ->booleanNode('keep_comments')->defaultValue($defaults['keep_comments'])->end()
+            ->booleanNode('ignore_includes')->defaultValue($defaults['ignore_includes'])->end()
+            ->booleanNode('beautify')->defaultValue($defaults['beautify'])->end()
             ->arrayNode('beautify_options')
             ->useAttributeAsKey('name')
             ->normalizeKeys(false)
-            ->defaultValue($defaults->beautifyOptions)
+            ->defaultValue($defaults['beautify_options'])
             ->variablePrototype()->end()
             ->end()
-            ->booleanNode('minify')->defaultTrue()->end()
+            ->booleanNode('minify')->defaultValue($defaults['minify'])->end()
             ->enumNode('validation_level')
-            ->values(array_column(ValidationLevel::cases(), 'value'))
-            ->defaultValue($defaults->validationLevel->value)
+            ->enumFqcn(ValidationLevel::class)
+            ->defaultValue($defaults['validation_level'])
             ->end()
-            ->scalarNode('file_path')->defaultValue('%kernel.project_dir%')->end()
-            ->variableNode('include_path')->defaultValue($defaults->includePath)->end()
+            ->stringNode('file_path')->defaultValue('%kernel.project_dir%')->end()
+            ->variableNode('include_path')
+            ->defaultValue($defaults['include_path'])
+            ->validate()
+            ->ifTrue(static fn (mixed $path): bool => $path !== null && ! is_string($path) && ! (is_array($path) && array_is_list($path) && array_all($path, static fn (mixed $item): bool => is_string($item))))
+            ->thenInvalid('Expected null, a string, or a list of strings, got %s.')
+            ->end()
+            ->end()
             ->arrayNode('juice_options')
             ->useAttributeAsKey('name')
             ->normalizeKeys(false)
+            ->defaultValue($defaults['juice_options'])
             ->variablePrototype()->end()
             ->end()
             ->arrayNode('juice_preserve_tags')
             ->useAttributeAsKey('name')
             ->normalizeKeys(false)
+            ->defaultValue($defaults['juice_preserve_tags'])
             ->variablePrototype()->end()
             ->end()
             ->end();
@@ -62,13 +69,12 @@ class MJMLBundle extends AbstractBundle
     /** @param array<string, mixed> $config */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
-        $config['validation_level'] = ValidationLevel::from(Arr::string($config, 'validation_level'));
-
         $services = $container->services();
 
         $services->set('mjml', MJML::class)
             ->args([inline_service(Config::class)->args([$config])])
-            ->share(false);
+            ->share(false)
+            ->public();
 
         $services->alias(MJML::class, 'mjml')->public();
 

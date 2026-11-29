@@ -33,7 +33,7 @@ abstract class TestCase extends BaseTestCase
      * @param  array<string, mixed>  $mjml
      * @param  array<string, mixed>  $twig
      */
-    protected function boot(array $templates = [], array $mjml = [], array $twig = [], bool $useYield = false): Kernel
+    protected function boot(array $templates = [], array $mjml = ['minify' => false], array $twig = [], bool $useYield = false): Kernel
     {
         $directory = realpath(sys_get_temp_dir()).'/mjml-symfony-'.Str::random(16);
         $filesystem = new Filesystem;
@@ -43,7 +43,7 @@ abstract class TestCase extends BaseTestCase
             $filesystem->dumpFile($directory.'/templates/'.$name, $source);
         }
 
-        $this->kernel = new Kernel($directory, ['minify' => false, ...$mjml], $twig, $useYield);
+        $this->kernel = new Kernel($directory, $mjml, $twig, $useYield);
         $this->kernel->boot();
 
         return $this->kernel;

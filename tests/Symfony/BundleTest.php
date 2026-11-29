@@ -8,13 +8,14 @@ use DefectiveCode\MJML\MJML;
 use DefectiveCode\MJML\Config;
 use PHPUnit\Framework\Attributes\Test;
 use DefectiveCode\MJML\ValidationLevel;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 
 class BundleTest extends TestCase
 {
     #[Test]
     public function itBuildsTheServiceWithTheDefaultConfig(): void
     {
-        $kernel = $this->boot(mjml: ['minify' => true]);
+        $kernel = $this->boot(mjml: []);
         $mjml = $kernel->getContainer()->get(MJML::class);
 
         $this->assertInstanceOf(MJML::class, $mjml);
@@ -54,7 +55,7 @@ class BundleTest extends TestCase
     public function itReturnsANewInstanceEveryTime(): void
     {
         $container = $this->boot()->getContainer();
-        $first = $container->get(MJML::class);
+        $first = $container->get('mjml');
 
         $this->assertInstanceOf(MJML::class, $first);
         $first->validationLevel(ValidationLevel::skip);
@@ -63,5 +64,14 @@ class BundleTest extends TestCase
         $this->assertInstanceOf(MJML::class, $second);
         $this->assertNotSame($first, $second);
         $this->assertSame(ValidationLevel::soft, $second->getConfig()->validationLevel);
+    }
+
+    #[Test]
+    public function itRejectsAnIncludePathThatIsNotAStringOrAListOfStrings(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('mjml.include_path');
+
+        $this->boot(mjml: ['include_path' => ['/srv/partials', 1]]);
     }
 }
