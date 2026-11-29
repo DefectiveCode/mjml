@@ -83,6 +83,28 @@ MJML::minify()->render(
     ```
 3. That's it! If using Laravel, our package will automatically install using Laravel's package discovery.
 
+# Linux Compatibility
+
+The Linux binaries are tested on x64 and arm64 against these distributions:
+
+| libc  | Distributions                                                               |
+| ----- | --------------------------------------------------------------------------- |
+| glibc | Ubuntu 22.04, 24.04 and 26.04 LTS, Debian 12 and 13, Fedora 44 and 45       |
+| glibc | Rocky Linux and AlmaLinux 8, 9 and 10, CentOS Stream 9 and 10               |
+| glibc | Amazon Linux 2023, openSUSE Leap 16.0 and Tumbleweed, Arch Linux (x64 only) |
+| musl  | Alpine 3.23 and 3.24                                                        |
+
+The PHP wrapper is also tested on the official `php:8.5-cli` and `php:8.5-cli-alpine` images.
+
+- **libc:** use the glibc binary on glibc distributions and the musl binary on Alpine. The musl binary also needs
+  `libstdc++` and `libgcc`.
+- **CPU:** 64-bit ARM, or x64 with SSE4.2 (Intel Nehalem, AMD Bulldozer or newer).
+- **Kernel:** the binaries embed the [Bun runtime](https://bun.com/docs/installation), which recommends Linux 5.6 or
+  newer.
+
+> These tests run in Docker, and containers share the host's kernel. They check each distribution's libraries, not older
+> kernels or CPU features.
+
 # Usage (Without Laravel)
 
 > See the usage with Laravel below if you are using Laravel.
