@@ -180,7 +180,8 @@ The Symfony bundle supports Symfony 7.4 and 8. The Twig features need Twig 3.21 
 
 ## Registering the Bundle
 
-Enable the bundle in `config/bundles.php`:
+If your application uses [Symfony Flex](https://symfony.com/doc/current/setup/flex.html), it registers the bundle
+automatically when you install the package. Otherwise, enable it in `config/bundles.php`:
 
 ```php
 return [
