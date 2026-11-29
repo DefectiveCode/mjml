@@ -12,7 +12,6 @@ class PullBinary
 
     public const array ALLOWED_BINARIES = [
         'darwin-arm64',
-        'darwin-x64',
         'linux-arm64',
         'linux-arm64-musl',
         'linux-x64',
@@ -28,8 +27,13 @@ class PullBinary
         $libc = self::resolveLibc($operatingSystem);
 
         $suffix = $libc === 'musl' ? '-musl' : '';
+        $binary = "{$operatingSystem}-{$architecture}{$suffix}";
 
-        return __DIR__."/../bin/mjml-{$operatingSystem}-{$architecture}{$suffix}";
+        if (! in_array($binary, self::ALLOWED_BINARIES)) {
+            throw new RuntimeException("MJML does not provide a binary for {$binary}.");
+        }
+
+        return __DIR__."/../bin/mjml-{$binary}";
     }
 
     /** @param array<mixed> $arguments */

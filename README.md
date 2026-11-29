@@ -97,7 +97,7 @@ Replay random test order with the reported seed by adding `--random-order-seed <
 
 Use `composer lint` and `bun --bun run format` to apply formatting. Bun is pinned in `package.json`, and formatter scripts force the Bun runtime. Keep `bun.lock` tracked; `composer.lock` remains ignored for independent library dependency resolution.
 
-The renderer lives in `build/mjml.ts`. `build/build.sh` is the release script, not a local compile helper: it prompts for a version and rewrites `VERSION`, builds the platform binaries, signs and notarizes the macOS ARM64 binary, uploads the binaries to the download CDN, and then deletes the local build artifacts, including the binaries in `bin/`.
+The renderer lives in `build/mjml.ts`. `build/build.sh` is the release script, not a local compile helper: it prompts for a version and rewrites `VERSION`, builds every platform binary inside the `oven/bun` Docker image matching the Bun version pinned in `package.json`, signs and notarizes the macOS ARM64 binary, uploads the binaries to the download CDN, and then deletes the local build artifacts, including the binaries in `bin/`.
 
 # License
 

@@ -20,6 +20,9 @@ This release raises the platform requirements. The MJML engine version is unchan
    remove it from that list.
 8. The package no longer requires `illuminate/support`. Laravel applications already have it. If a project outside
    Laravel used Carbon, Collections or other Illuminate classes that this package used to install, require them directly.
+9. Intel Macs (`darwin-x64`) are no longer supported. Remove `DefectiveCode\MJML\PullBinary::darwin-x64` from your
+   `composer.json` scripts. Rendering on an Intel Mac now throws `MJML does not provide a binary for darwin-x64.`; render
+   inside a Linux container such as Docker instead.
 
 ## Upgrading from 3.0 to 3.1
 

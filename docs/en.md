@@ -64,7 +64,6 @@ MJML::minify()->render(
     | ---------------- | ------------ | ------------------------------------------------- |
     | All              | All          | `DefectiveCode\MJML\PullBinary::all`              |
     | Darwin (MacOS)   | arm64        | `DefectiveCode\MJML\PullBinary::darwin-arm64`     |
-    | Darwin (MacOS)   | x64          | `DefectiveCode\MJML\PullBinary::darwin-x64`       |
     | Linux (glibc)    | arm64        | `DefectiveCode\MJML\PullBinary::linux-arm64`      |
     | Linux (glibc)    | x64          | `DefectiveCode\MJML\PullBinary::linux-x64`        |
     | Linux (musl)     | arm64        | `DefectiveCode\MJML\PullBinary::linux-arm64-musl` |

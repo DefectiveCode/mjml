@@ -54,7 +54,6 @@ class PullBinaryTest extends TestCase
     {
         return [
             'darwin arm64' => ['darwin', 'arm64', 'mjml-darwin-arm64'],
-            'darwin x64' => ['darwin', 'x64', 'mjml-darwin-x64'],
             'linux arm64' => ['linux', 'arm64', 'mjml-linux-arm64'],
             'linux x64' => ['linux', 'x64', 'mjml-linux-x64'],
             'darwin aarch64' => ['darwin', 'aarch64', 'mjml-darwin-arm64'],
@@ -118,6 +117,15 @@ class PullBinaryTest extends TestCase
     }
 
     #[Test]
+    public function itThrowsForIntelMacs(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('MJML does not provide a binary for darwin-x64.');
+
+        PullBinary::resolveBinaryPath('Darwin', 'x86_64');
+    }
+
+    #[Test]
     public function itThrowsExceptionForUnsupportedOperatingSystem(): void
     {
         $this->expectException(RuntimeException::class);
@@ -155,7 +163,6 @@ class PullBinaryTest extends TestCase
     {
         $expected = [
             'darwin-arm64',
-            'darwin-x64',
             'linux-arm64',
             'linux-arm64-musl',
             'linux-x64',
@@ -199,7 +206,6 @@ class PullBinaryTest extends TestCase
     {
         return [
             'darwin-arm64' => ['darwin-arm64', ['darwin', 'arm64', null]],
-            'darwin-x64' => ['darwin-x64', ['darwin', 'x64', null]],
             'linux-arm64' => ['linux-arm64', ['linux', 'arm64', 'glibc']],
             'linux-x64' => ['linux-x64', ['linux', 'x64', 'glibc']],
             'linux-arm64-musl' => ['linux-arm64-musl', ['linux', 'arm64', 'musl']],
