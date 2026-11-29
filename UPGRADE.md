@@ -18,6 +18,8 @@ This release raises the platform requirements. The MJML engine version is unchan
    the `bin/` directory yourself, make sure the 4.x binaries replace the 3.x ones.
 7. Rendering now uses `proc_open()` instead of `exec()`. If your server lists `proc_open` in PHP's `disable_functions`,
    remove it from that list.
+8. The package no longer requires `illuminate/support`. Laravel applications already have it. If a project outside
+   Laravel used Carbon, Collections or other Illuminate classes that this package used to install, require them directly.
 
 ## Upgrading from 3.0 to 3.1
 

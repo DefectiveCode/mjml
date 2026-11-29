@@ -21,10 +21,10 @@
   ],
   "require": {
     "php": ">=8.5",
-    "illuminate/support": "^12.69.2 || ^13.32",
     "symfony/process": "^7.4.5 || ^8.0.5"
   },
   "require-dev": {
+    "illuminate/support": "^12.69.2 || ^13.32",
     "orchestra/testbench": "^10.12 || ^11.3",
     "nunomaduro/collision": "^8.9.6",
     "phpunit/phpunit": "^13.1",
@@ -41,6 +41,7 @@
     "twig/twig": "^3.21"
   },
   "suggest": {
+    "illuminate/support": "Required for the Laravel service provider and facade (^12.69.2 || ^13.32).",
     "symfony/twig-bundle": "Required to use MJML in Twig templates with Symfony.",
     "twig/twig": "Required for the mjml_to_html filter and .mjml.twig templates (^3.21)."
   },
