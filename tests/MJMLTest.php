@@ -7,9 +7,13 @@ namespace DefectiveCode\MJML\Tests;
 use Exception;
 use TypeError;
 use Mockery\MockInterface;
+use Illuminate\Support\Arr;
 use DefectiveCode\MJML\MJML;
 use DefectiveCode\MJML\Config;
+use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\Test;
+use DefectiveCode\MJML\ValidationLevel;
+use DefectiveCode\MJML\Facades\MJML as MJMLFacade;
 
 class MJMLTest extends TestCase
 {
@@ -289,6 +293,65 @@ class MJMLTest extends TestCase
             ]);
 
         $mjml->render($this->validMjml);
+    }
+
+    #[Test]
+    public function itValidatesMjmlStrictlyAndRestoresTheValidationLevel(): void
+    {
+        $mjml = $this->mockShellCall();
+
+        $mjml->shouldReceive('exec')
+            ->once()
+            ->withArgs(function (string $args): bool {
+                return str_contains($args, '"validationLevel":"strict"');
+            })
+            ->andReturn([
+                '<html></html>',
+                0,
+            ]);
+
+        $this->assertTrue($mjml->isValid($this->validMjml));
+        $this->assertSame(ValidationLevel::soft, $mjml->getConfig()->validationLevel);
+    }
+
+    #[Test]
+    public function itReturnsFalseForValidationErrors(): void
+    {
+        $mjml = $this->mockShellCall();
+
+        $mjml->shouldReceive('exec')
+            ->once()
+            ->andReturn([
+                'ValidationError: mj-column cannot be used inside mj-body',
+                1,
+            ]);
+
+        $this->assertFalse($mjml->isValid($this->invalidMjml));
+        $this->assertSame(ValidationLevel::soft, $mjml->getConfig()->validationLevel);
+    }
+
+    #[Test]
+    public function itRethrowsErrorsThatAreNotValidationErrors(): void
+    {
+        $mjml = $this->mockShellCall();
+
+        $mjml->shouldReceive('exec')
+            ->once()
+            ->andReturn([
+                'Malformed MJML',
+                1,
+            ]);
+
+        $this->assertThrows(fn () => $mjml->isValid($this->invalidMjml), Exception::class, 'Malformed MJML');
+        $this->assertSame(ValidationLevel::soft, $mjml->getConfig()->validationLevel);
+    }
+
+    #[Test]
+    public function itRegistersTheFacadeAliasForAnExistingClass(): void
+    {
+        $alias = Arr::string(File::json(__DIR__.'/../composer.json'), 'extra.laravel.aliases.MJML');
+
+        $this->assertSame(MJMLFacade::class, $alias);
     }
 
     #[Test]
