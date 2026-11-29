@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Ask a question
-    url: https://github.com/DefectiveCode/mjml/discussions/new?category=q-a
-    about: Ask the community for help
-  - name: Request a feature
-    url: https://github.com/DefectiveCode/mjml/discussions/new?category=ideas
-    about: Share ideas for new features
+  - name: Propose a feature
+    url: https://github.com/DefectiveCode/mjml/compare
+    about: Open a pull request with the change you'd like to see
+  - name: Report a security vulnerability
+    url: https://github.com/DefectiveCode/mjml/security/policy
+    about: Email our security team instead of opening a public issue
