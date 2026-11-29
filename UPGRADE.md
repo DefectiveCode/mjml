@@ -9,7 +9,7 @@ This release raises the platform requirements. The MJML engine version is unchan
 3. `isValid()` returns `false` only for MJML validation errors. Any other rendering failure, such as input MJML cannot parse
    or a missing binary, now throws instead of returning `true`.
 4. The `maxPreserveNewline` beautify option is now `maxPreserveNewlines`, the name `js-beautify` reads. Rename it in a
-   published `config/mjml.php`. Its default of `0` now applies, so set it above `0` when you enable `preserveNewlines`.
+   published `config/mjml.php` and in any `addBeautifyOption()` or `setBeautifyOptions()` calls. Its default of `0` now applies, so set it above `0` when you enable `preserveNewlines`.
 
 ## Upgrading from 3.0 to 3.1
 

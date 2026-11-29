@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\Test;
 use DefectiveCode\MJML\ValidationLevel;
 use DefectiveCode\MJML\Facades\MJML as MJMLFacade;
+use Illuminate\Support\Facades\Facade as LaravelFacade;
 
 class MJMLTest extends TestCase
 {
@@ -333,7 +334,7 @@ class MJMLTest extends TestCase
     #[Test]
     public function itRethrowsErrorsThatAreNotValidationErrors(): void
     {
-        $mjml = $this->mockShellCall();
+        $mjml = $this->mockShellCall((new Config)->validationLevel(ValidationLevel::skip));
 
         $mjml->shouldReceive('exec')
             ->once()
@@ -343,7 +344,7 @@ class MJMLTest extends TestCase
             ]);
 
         $this->assertThrows(fn () => $mjml->isValid($this->invalidMjml), Exception::class, 'Malformed MJML');
-        $this->assertSame(ValidationLevel::soft, $mjml->getConfig()->validationLevel);
+        $this->assertSame(ValidationLevel::skip, $mjml->getConfig()->validationLevel);
     }
 
     #[Test]
@@ -351,6 +352,7 @@ class MJMLTest extends TestCase
     {
         $alias = Arr::string(File::json(__DIR__.'/../composer.json'), 'extra.laravel.aliases.MJML');
 
+        $this->assertTrue(is_subclass_of($alias, LaravelFacade::class));
         $this->assertSame(MJMLFacade::class, $alias);
     }
 
