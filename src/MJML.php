@@ -87,7 +87,7 @@ class MJML
     protected function minifyHtml(string $html, bool $keepComments = true): string
     {
         if (! $keepComments) {
-            $html = preg_replace('/<!--(?![<\[])(?!(?:(?!-->).)*?(?:\[if|endif)).*?-->/s', '', $html)
+            $html = preg_replace('/(?:<!--\[if[^\]]*\]>(?:<!--(?:\s*-->|>))?|<!--<!\[endif\]-->)(*SKIP)(*FAIL)|<!--.*?-->/s', '', $html)
                 ?? throw new RuntimeException(preg_last_error_msg());
         }
 

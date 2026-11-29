@@ -244,22 +244,28 @@ You may enable or disable minification by calling the `minify(bool $minify)` met
 Render the HTML you send with minification on and comments removed. Beautified output is for reading while you debug;
 never send it.
 
+Without Laravel:
+
 ```php
 use DefectiveCode\MJML\MJML;
 
-// Without Laravel
 $html = (new MJML)->minify()->removeComments()->render($mjml);
+```
 
-// With Laravel
+With Laravel:
+
+```php
+use DefectiveCode\MJML\Facades\MJML;
+
 $html = MJML::minify()->removeComments()->render($mjml);
 
 // While debugging, to read the generated HTML
-$html = MJML::beautify()->render($mjml);
+$html = MJML::minify(false)->beautify()->render($mjml);
 ```
 
-Neither is on until you ask for it. Without a published config file, minification is off and comments are kept. The
-published `config/mjml.php` turns minification on but still keeps comments. To minify and strip comments on every
-render, set both in the published config:
+Comment removal is never on by default. `new MJML` and an unpublished Laravel config keep comments and don't minify.
+The published `config/mjml.php` turns minification on but still keeps comments. To minify and strip comments on every
+Laravel render, set both in the published config:
 
 ```php
 // config/mjml.php
@@ -269,19 +275,23 @@ render, set both in the published config:
 
 Why it matters:
 
-- **Size.** Gmail clips HTML larger than 102 KB behind a "View entire message" link, which can hide your footer,
-  unsubscribe link and open-tracking pixel. Images don't count toward the limit, but every character of HTML does. On a
-  small receipt template, minification reduced the output from 6,071 to 4,604 bytes.
+- **Size.** Gmail clips messages whose HTML is larger than about 102 KB behind a "View entire message" link, which can
+  hide your footer, unsubscribe link and open-tracking pixel. Every byte of HTML counts, including inline styles and
+  any images embedded as data URIs; images loaded from a URL don't. On a small receipt template, minification reduced
+  the output from 6,071 to 4,604 bytes.
 - **Privacy.** Comments go to every recipient. Notes, template names or IDs left in comments are visible to anyone who
   views the source.
 - **Outlook.** Outlook conditional comments are always kept, so removing comments doesn't break Outlook rendering.
 
-To catch a template that has grown too large, assert its rendered size in your tests:
+To catch a template that has grown too large, give its rendered size a budget in your tests that leaves room under
+Gmail's limit:
 
 ```php
+use DefectiveCode\MJML\Facades\MJML;
+
 $html = MJML::minify()->removeComments()->render(view('emails.receipt')->render());
 
-$this->assertLessThan(102_000, strlen($html));
+$this->assertLessThan(90_000, strlen($html));
 ```
 
 ## Validation Level
