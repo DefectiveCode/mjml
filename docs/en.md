@@ -156,8 +156,8 @@ All configuration options can be set by calling the following methods directly o
 use DefectiveCode\MJML\MJML;
 
 $html = (new MJML)
-    ->setMinify(true)
-    ->setBeautify(false)
+    ->minify()
+    ->beautify(false)
     ->render(
         '<mjml><mj-body><mj-section><mj-column><mj-text>Hello World</mj-text></mj-column></mj-section></mj-body></mjml>'
     );
@@ -228,15 +228,75 @@ You may override any of these options by providing a valid `js-beautify` configu
 
 Our package will minify the HTML output when enabled. Minification performs the following:
 
-- Removes HTML comments (preserves Outlook conditional comments like `<!--[if mso]>`)
-- Collapses multiple whitespace characters into single spaces
-- Preserves word separators between inline tags
+- Collapses runs of whitespace into a single space
+- Keeps the spaces between inline tags, so words don't run together
+- Removes HTML comments when you also call `removeComments()`, keeping Outlook conditional comments like `<!--[if mso]>`
 
 You may enable or disable minification by calling the `minify(bool $minify)` method.
 
 > **Why PHP-based minification?** MJML 5 no longer uses the old vulnerable `html-minifier` package. This package still
 > keeps minification in PHP to preserve the output behavior introduced in version 2.x. If you need MJML 5's native
-> htmlnano/cssnano minification options, open an issue with the required option shape.
+> htmlnano/cssnano minification options, open a pull request that adds them.
+
+## Sending Email
+
+When you render an email to send, minify the HTML and remove its comments:
+
+```php
+use DefectiveCode\MJML\Facades\MJML;
+
+$html = MJML::minify()->removeComments()->render($mjml);
+```
+
+Without Laravel:
+
+```php
+use DefectiveCode\MJML\MJML;
+
+$html = (new MJML)->minify()->removeComments()->render($mjml);
+```
+
+To do this on every render in Laravel, set both options in the published configuration file:
+
+```php
+// config/mjml.php
+'keep_comments' => false,
+'minify' => true,
+```
+
+Comments are kept by default. The published configuration file turns minification on, but `new MJML` and an
+unpublished configuration leave it off.
+
+### Why Minify and Remove Comments
+
+- **Gmail clips large emails.** Gmail hides everything after about 102 KB of HTML behind a "View entire message" link,
+  including your footer, unsubscribe link and open-tracking pixel. Inline styles and embedded images count toward the
+  limit; images loaded from a URL don't. Minifying a small receipt template reduced it from 6,071 to 4,604 bytes.
+- **Comments are public.** Any recipient can view the source of your email, including notes, template names and IDs
+  left in comments.
+- **Outlook keeps working.** Outlook conditional comments, such as `<!--[if mso]>`, are never removed.
+
+### Checking the Size in Tests
+
+Assert the rendered size of each template in your tests so it can't grow past Gmail's limit unnoticed. A budget below
+102 KB leaves some headroom:
+
+```php
+use DefectiveCode\MJML\Facades\MJML;
+
+$html = MJML::minify()->removeComments()->render(view('emails.receipt')->render());
+
+$this->assertLessThan(90_000, strlen($html));
+```
+
+### Debugging
+
+Beautified HTML is easier to read, but don't send it. Turn minification off when you beautify, because minification
+runs after beautification and undoes it:
+
+```php
+$html = MJML::minify(false)->beautify()->render($mjml);
+```
 
 ## Validation Level
 
