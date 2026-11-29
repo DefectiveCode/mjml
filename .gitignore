@@ -11,3 +11,4 @@ node_modules
 /bin/*
 .env
 build/mjml-bundled.js
+linux-matrix-results/

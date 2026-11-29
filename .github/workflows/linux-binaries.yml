@@ -1,0 +1,121 @@
+name: Linux Binaries
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published binary version to download from the CDN
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - VERSION
+      - build/**
+      - src/PullBinary.php
+      - src/MJML.php
+      - package.json
+      - bun.lock
+      - .github/workflows/linux-binaries.yml
+  push:
+    paths:
+      - build/**
+      - src/PullBinary.php
+      - src/MJML.php
+      - package.json
+      - bun.lock
+      - .github/workflows/linux-binaries.yml
+
+permissions:
+  contents: read
+
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    outputs:
+      sources: ${{ steps.sources.outputs.sources }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Choose binary sources
+        id: sources
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          case "$EVENT" in
+            workflow_dispatch) sources='["cdn"]' ;;
+            push) sources='["build"]' ;;
+            pull_request)
+              changed=$(git diff --name-only HEAD^1 HEAD)
+              sources=()
+              if grep -qx 'VERSION' <<< "$changed"; then sources+=(cdn); fi
+              if grep -qE '^(build/|src/(PullBinary|MJML)\.php$|package\.json$|bun\.lock$|\.github/workflows/linux-binaries\.yml$)' <<< "$changed"; then sources+=(build); fi
+              sources=$(jq -cn '$ARGS.positional' --args "${sources[@]}")
+              ;;
+          esac
+          echo "sources=$sources" >> "$GITHUB_OUTPUT"
+
+  matrix:
+    needs: sources
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        source: ${{ fromJSON(needs.sources.outputs.sources) }}
+        runner: ['ubuntu-24.04', 'ubuntu-24.04-arm']
+
+    name: ${{ matrix.source }} - ${{ matrix.runner }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+        env:
+          fail-fast: true
+
+      - name: Install PHP dependencies
+        run: composer install --no-dev --no-scripts --prefer-dist --no-interaction --no-progress
+
+      - name: Compile binaries
+        if: matrix.source == 'build'
+        run: |
+          bun install --frozen-lockfile
+          bun build ./build/mjml.ts --outfile="$RUNNER_TEMP/mjml-bundled.js" --target=bun --format=iife --packages=bundle --minify
+          arch=$([ "$RUNNER_ARCH" = ARM64 ] && echo arm64 || echo x64)
+          for target in "linux-$arch" "linux-$arch-musl"; do
+            bun build --compile --minify --target="bun-$target" "$RUNNER_TEMP/mjml-bundled.js" --outfile="$RUNNER_TEMP/binaries/mjml-$target"
+          done
+
+      - name: Test compiled binaries
+        if: matrix.source == 'build'
+        run: bun build/linux-matrix.ts --binaries="$RUNNER_TEMP/binaries"
+
+      - name: Test published binaries
+        if: matrix.source == 'cdn'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: bun build/linux-matrix.ts --version="${VERSION:-$(cat VERSION)}"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-binaries-${{ matrix.source }}-${{ matrix.runner }}
+          path: linux-matrix-results/
