@@ -77,7 +77,7 @@ class MJML
 
             [$output, $code] = $this->exec(escapeshellarg($mjmlArgument)." {$options}");
         } finally {
-            $this->deleteInputFile($inputFile);
+            $this->deleteTempFile($inputFile);
         }
 
         if ($code > 0) {
@@ -119,7 +119,7 @@ class MJML
             return $inputFile;
         }
 
-        $this->deleteInputFile($inputFile);
+        $this->deleteTempFile($inputFile);
 
         throw new Exception('Unable to write MJML input file.');
     }
@@ -134,17 +134,17 @@ class MJML
         return file_put_contents($inputFile, $mjml) !== false;
     }
 
-    protected function deleteInputFile(?string $inputFile): void
+    protected function deleteTempFile(?string $file): void
     {
-        if ($inputFile === null) {
+        if ($file === null) {
             return;
         }
 
-        if (! file_exists($inputFile)) {
+        if (! file_exists($file)) {
             return;
         }
 
-        @unlink($inputFile);
+        @unlink($file);
     }
 
     public function getConfig(): Config
@@ -179,6 +179,8 @@ class MJML
         exec("{$binary} {$arguments} > {$output} 2>&1", result_code: $code);
 
         $contents = file_get_contents($output);
+
+        $this->deleteTempFile($output);
 
         return [
             $contents === false ? throw new RuntimeException('Unable to read MJML output file.') : $contents,

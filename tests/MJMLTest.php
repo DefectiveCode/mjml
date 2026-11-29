@@ -364,6 +364,18 @@ class MJMLTest extends TestCase
     }
 
     #[Test]
+    public function itDeletesItsTempFilesAfterRendering(): void
+    {
+        $tempFiles = fn (): array => File::glob(sys_get_temp_dir().'/mjml_{input,output}*', GLOB_BRACE);
+        $before = $tempFiles();
+
+        rescue(fn () => (new MJML)->render($this->validMjml), report: false);
+        rescue(fn () => (new MJML)->render($this->largeMjml()), report: false);
+
+        $this->assertSame($before, $tempFiles());
+    }
+
+    #[Test]
     public function itReturnsTheConfig(): void
     {
         $mjml = new MJML;
