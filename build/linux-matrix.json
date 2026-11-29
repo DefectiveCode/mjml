@@ -1,0 +1,48 @@
+{
+  "images": [
+    { "distro": "Ubuntu 22.04 LTS", "image": "ubuntu:22.04", "libc": "glibc" },
+    { "distro": "Ubuntu 24.04 LTS", "image": "ubuntu:24.04", "libc": "glibc" },
+    { "distro": "Ubuntu 26.04 LTS", "image": "ubuntu:26.04", "libc": "glibc" },
+    { "distro": "Debian 12", "image": "debian:12", "libc": "glibc" },
+    { "distro": "Debian 13", "image": "debian:13", "libc": "glibc" },
+    { "distro": "Alpine 3.23", "image": "alpine:3.23", "libc": "musl", "setup": "apk add --no-cache libstdc++ libgcc" },
+    { "distro": "Alpine 3.24", "image": "alpine:3.24", "libc": "musl", "setup": "apk add --no-cache libstdc++ libgcc" },
+    {
+      "distro": "Fedora 43",
+      "image": "fedora:43",
+      "libc": "glibc",
+      "excluded": { "amd64": "End of life 2026-12-01.", "arm64": "End of life 2026-12-01." }
+    },
+    { "distro": "Fedora 44", "image": "fedora:44", "libc": "glibc" },
+    { "distro": "Fedora 45", "image": "fedora:45", "libc": "glibc" },
+    { "distro": "Rocky Linux 8", "image": "rockylinux/rockylinux:8", "libc": "glibc" },
+    { "distro": "Rocky Linux 9", "image": "rockylinux/rockylinux:9", "libc": "glibc" },
+    { "distro": "Rocky Linux 10", "image": "rockylinux/rockylinux:10", "libc": "glibc" },
+    { "distro": "AlmaLinux 8", "image": "almalinux:8", "libc": "glibc" },
+    { "distro": "AlmaLinux 9", "image": "almalinux:9", "libc": "glibc" },
+    { "distro": "AlmaLinux 10", "image": "almalinux:10", "libc": "glibc" },
+    { "distro": "CentOS Stream 9", "image": "quay.io/centos/centos:stream9", "libc": "glibc" },
+    { "distro": "CentOS Stream 10", "image": "quay.io/centos/centos:stream10", "libc": "glibc" },
+    { "distro": "Amazon Linux 2023", "image": "amazonlinux:2023", "libc": "glibc" },
+    {
+      "distro": "openSUSE Leap 15.6",
+      "image": "opensuse/leap:15.6",
+      "libc": "glibc",
+      "excluded": { "amd64": "End of life 2026-04-30.", "arm64": "End of life 2026-04-30." }
+    },
+    { "distro": "openSUSE Leap 16.0", "image": "opensuse/leap:16.0", "libc": "glibc" },
+    {
+      "distro": "openSUSE Tumbleweed",
+      "image": "opensuse/tumbleweed@sha256:d498aaf485f4ab9734c6325ce896351aac3eb76f44bad43f4b08999c28a22f77",
+      "libc": "glibc"
+    },
+    {
+      "distro": "Arch Linux",
+      "image": "archlinux:base-20261122.0.629543",
+      "libc": "glibc",
+      "excluded": { "arm64": "The official image only publishes amd64." }
+    },
+    { "distro": "PHP 8.5 (Debian)", "image": "php:8.5-cli", "libc": "glibc", "wrapper": true },
+    { "distro": "PHP 8.5 (Alpine)", "image": "php:8.5-cli-alpine", "libc": "musl", "setup": "apk add --no-cache libstdc++ libgcc", "wrapper": true }
+  ]
+}
