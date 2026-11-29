@@ -48,21 +48,15 @@ class MJML
 
     public function isValid(string $mjml): bool
     {
-        $currentValidationLevel = $this->config->validationLevel;
-
         try {
+            $currentValidationLevel = $this->config->validationLevel;
             $this->validationLevel(ValidationLevel::strict);
             $this->render($mjml);
+            $this->validationLevel($currentValidationLevel);
 
             return true;
         } catch (Exception $exception) {
-            if (str_contains($exception->getMessage(), 'ValidationError')) {
-                return false;
-            }
-
-            throw $exception;
-        } finally {
-            $this->validationLevel($currentValidationLevel);
+            return ! str_contains($exception->getMessage(), 'ValidationError');
         }
     }
 

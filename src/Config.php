@@ -44,7 +44,7 @@ class Config
     public array $beautifyOptions = [
         'indentSize' => 2,
         'wrapAttributesIndentSize' => 2,
-        'maxPreserveNewlines' => 0,
+        'maxPreserveNewline' => 0,
         'preserveNewlines' => false,
     ];
 
