@@ -1,6 +1,16 @@
 {
   "name": "defectivecode/mjml",
-  "description": "Compile MJML to responsive HTML emails directly in PHP without requiring Node.js. Wraps the official MJML engine with full Laravel integration.",
+  "description": "Compile MJML to responsive HTML emails directly in PHP without requiring Node.js. Wraps the official MJML engine with Laravel and Symfony integration, including Twig support.",
+  "keywords": [
+    "mjml",
+    "email",
+    "html-email",
+    "responsive-email",
+    "laravel",
+    "symfony",
+    "twig",
+    "mailer"
+  ],
   "type": "laravel",
   "license": "MIT",
   "autoload": {
