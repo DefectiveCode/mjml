@@ -25,7 +25,8 @@ This release raises the platform requirements. The MJML engine version is unchan
    inside a Linux container such as Docker instead.
 10. Each `MJML` facade call now starts from your configuration. In 3.x, a call such as `MJML::minify()` stayed applied to
     every later facade call in the same process. If you set options once through the facade, for example in a service
-    provider, move them to the published `config/mjml.php`.
+    provider, move them to the published `config/mjml.php`. To change them while the application runs, set the config
+    instead, such as `config(['mjml.minify' => true])`; every later facade call reads it.
 11. `MJML::exec()` now takes the template and the options JSON as two arguments, and the protected input-file methods
     (`writeLargeMjmlToInputFile()`, `createInputFile()`, `writeInputFile()` and `deleteInputFile()`) are removed. Update
     any subclass or test mock that overrides them.
