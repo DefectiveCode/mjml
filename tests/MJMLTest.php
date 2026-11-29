@@ -157,6 +157,15 @@ class MJMLTest extends TestCase
     }
 
     #[Test]
+    public function itGivesEachFacadeCallAFreshRenderer(): void
+    {
+        MJMLFacade::beautify()->minify();
+
+        $this->assertFalse(MJMLFacade::getConfig()->beautify);
+        $this->assertFalse(MJMLFacade::getConfig()->minify);
+    }
+
+    #[Test]
     public function itRegistersTheFacadeAliasForAnExistingClass(): void
     {
         $alias = Arr::string(File::json(__DIR__.'/../composer.json'), 'extra.laravel.aliases.MJML');

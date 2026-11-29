@@ -7,8 +7,7 @@ namespace DefectiveCode\MJML;
 use TypeError;
 use RuntimeException;
 use BadMethodCallException;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * @method Config addFont(string $font, string $url)
@@ -70,7 +69,7 @@ class Config
         $this->validationLevel = ValidationLevel::soft;
 
         foreach ($config as $property => $value) {
-            $property = Str::camel((string) $property);
+            $property = lcfirst(str_replace('_', '', ucwords((string) $property, '_')));
 
             if (property_exists($this, $property)) {
                 $this->{$property} = $value;
@@ -97,7 +96,7 @@ class Config
 
     protected function absolutePath(string $path): string
     {
-        if (Str::startsWith($path, '/')) {
+        if (str_starts_with($path, '/')) {
             return $path;
         }
 
@@ -171,19 +170,19 @@ class Config
         }
 
         if (str_starts_with($name, 'add')) {
-            return $this->addOption($property, Arr::string($arguments, 0), $arguments[1]);
+            return $this->addOption($property, $this->stringValue($arguments, 0), $arguments[1]);
         }
 
         if (str_starts_with($name, 'remove')) {
-            return $this->removeOption($property, Arr::string($arguments, 0));
+            return $this->removeOption($property, $this->stringValue($arguments, 0));
         }
 
-        return $this->setOptions($property, Arr::array($arguments, 0));
+        return $this->setOptions($property, $this->arrayValue($arguments, 0));
     }
 
     protected function prepareProperty(string $property): string
     {
-        $property = Str::of($property)->replaceMatches('/^add|remove|set/', '')->lcfirst()->toString();
+        $property = lcfirst(preg_replace('/^add|remove|set/', '', $property) ?? throw new RuntimeException(preg_last_error_msg()));
 
         if (strlen($property) > 0 && substr($property, -1) !== 's') {
             $property .= 's';
@@ -202,7 +201,7 @@ class Config
 
     protected function addOption(string $property, string $name, mixed $value): self
     {
-        $options = Arr::array(get_object_vars($this), $property);
+        $options = $this->arrayValue(get_object_vars($this), $property);
         $options[$name] = $value;
 
         return $this->setOptions($property, $options);
@@ -210,9 +209,24 @@ class Config
 
     protected function removeOption(string $property, string $name): self
     {
-        $options = Arr::array(get_object_vars($this), $property);
+        $options = $this->arrayValue(get_object_vars($this), $property);
         unset($options[$name]);
 
         return $this->setOptions($property, $options);
+    }
+
+    /** @param array<mixed> $values */
+    protected function stringValue(array $values, int|string $key): string
+    {
+        return is_string($values[$key] ?? null) ? $values[$key] : throw new InvalidArgumentException("Argument [{$key}] must be a string.");
+    }
+
+    /**
+     * @param  array<mixed>  $values
+     * @return array<mixed>
+     */
+    protected function arrayValue(array $values, int|string $key): array
+    {
+        return is_array($values[$key] ?? null) ? $values[$key] : throw new InvalidArgumentException("Argument [{$key}] must be an array.");
     }
 }

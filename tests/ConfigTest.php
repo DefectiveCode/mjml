@@ -28,6 +28,40 @@ class ConfigTest extends TestCase
     }
 
     #[Test]
+    public function itMapsEveryPublishedConfigKeyToItsProperty(): void
+    {
+        $values = [
+            'fonts' => ['Inter' => 'https://fonts.example.com/inter'],
+            'keep_comments' => false,
+            'ignore_includes' => false,
+            'beautify' => true,
+            'beautify_options' => ['indentSize' => 4],
+            'minify' => false,
+            'validation_level' => ValidationLevel::strict,
+            'file_path' => '/srv/emails',
+            'include_path' => '/srv/partials',
+            'juice_options' => ['preserveImportant' => true],
+            'juice_preserve_tags' => ['myTag' => ['start' => '<#', 'end' => '</#']],
+        ];
+        $config = new Config($values);
+        $published = require __DIR__.'/../src/config/mjml.php';
+
+        $this->assertIsArray($published);
+        $this->assertSame(array_keys($published), array_keys($values));
+        $this->assertSame($values['fonts'], $config->fonts);
+        $this->assertFalse($config->keepComments);
+        $this->assertFalse($config->ignoreIncludes);
+        $this->assertTrue($config->beautify);
+        $this->assertSame($values['beautify_options'], $config->beautifyOptions);
+        $this->assertFalse($config->minify);
+        $this->assertSame(ValidationLevel::strict, $config->validationLevel);
+        $this->assertSame('/srv/emails', $config->filePath);
+        $this->assertSame('/srv/partials', $config->includePath);
+        $this->assertSame($values['juice_options'], $config->juiceOptions);
+        $this->assertSame($values['juice_preserve_tags'], $config->juicePreserveTags);
+    }
+
+    #[Test]
     public function itResolvesRelativeIncludePathsAgainstTheCurrentDirectory(): void
     {
         $relative = (new Config)->filePath('emails')->includePath(['partials', '/srv/shared'])->toJson();

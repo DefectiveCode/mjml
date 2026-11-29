@@ -7,7 +7,6 @@ namespace DefectiveCode\MJML;
 use TypeError;
 use RuntimeException;
 use Symfony\Component\Process\Process;
-use Illuminate\Support\Traits\ForwardsCalls;
 use DefectiveCode\MJML\Exceptions\RenderException;
 
 /**
@@ -34,8 +33,6 @@ use DefectiveCode\MJML\Exceptions\RenderException;
  */
 class MJML
 {
-    use ForwardsCalls;
-
     protected Config $config;
 
     public function __construct(?Config $config = null)
@@ -105,9 +102,7 @@ class MJML
     /** @param array<mixed> $parameters */
     public function __call(string $method, array $parameters): self
     {
-        $result = $this->forwardDecoratedCallTo($this->config, $method, $parameters);
-
-        return $result instanceof self ? $result : throw new TypeError("Method {$method} is not chainable.");
+        return $this->config === $this->config->{$method}(...$parameters) ? $this : throw new TypeError("Method {$method} is not chainable.");
     }
 
     /**

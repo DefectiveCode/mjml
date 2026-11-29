@@ -14,6 +14,8 @@ Our MJML implementation serves as a wrapper for the official MJML API. It enable
 HTML directly within PHP, _**without the need for NodeJS**_. This package is ideal for PHP applications that wish to
 incorporate MJML without the hassle of installing NodeJS and the MJML CLI.
 
+It integrates with Laravel and Symfony, including a Twig filter and automatic rendering of `.mjml.twig` templates.
+
 ## Example
 
 ```php
@@ -81,7 +83,8 @@ MJML::minify()->render(
     ```bash
     composer require defectivecode/mjml
     ```
-3. That's it! If using Laravel, our package will automatically install using Laravel's package discovery.
+3. That's it! If using Laravel, our package will automatically install using Laravel's package discovery. If using
+   Symfony, [register the bundle](#registering-the-bundle).
 
 # Linux Compatibility
 
@@ -107,7 +110,7 @@ The PHP wrapper is also tested on the official `php:8.5-cli` and `php:8.5-cli-al
 
 # Usage (Without Laravel)
 
-> See the usage with Laravel below if you are using Laravel.
+> See the usage with Laravel or Symfony below if you are using either framework.
 
 ## Rendering MJML
 
@@ -169,6 +172,139 @@ php artisan vendor:publish --provider="DefectiveCode\MJML\MJMLServiceProvider"
 
 This will create a `mjml.php` configuration file in your `config` folder. All the options listed in the configuration
 file are past to the `config` object when you use the MJML facade.
+
+# Usage (With Symfony)
+
+The Symfony bundle supports Symfony 7.4 and 8. The Twig features need Twig 3.21 or newer through
+[TwigBundle](https://symfony.com/doc/current/templates.html).
+
+## Registering the Bundle
+
+If your application uses [Symfony Flex](https://symfony.com/doc/current/setup/flex.html), it registers the bundle
+automatically when you install the package. Otherwise, enable it in `config/bundles.php`:
+
+```php
+return [
+    // ...
+    DefectiveCode\MJML\MJMLBundle::class => ['all' => true],
+];
+```
+
+## Rendering MJML
+
+Type-hint `DefectiveCode\MJML\MJML` to have the service injected, or fetch the `mjml` service:
+
+```php
+use DefectiveCode\MJML\MJML;
+
+class WelcomeEmail
+{
+    public function __construct(protected MJML $mjml) {}
+
+    public function html(string $template): string
+    {
+        return $this->mjml->render($template);
+    }
+}
+```
+
+Each injection receives a new instance, so calling methods such as `minify()` only affects that instance.
+
+## Symfony Configuration
+
+Create `config/packages/mjml.yaml` to change the defaults:
+
+```yaml
+mjml:
+    keep_comments: true
+    ignore_includes: true
+    beautify: false
+    minify: true
+    validation_level: soft # strict, soft or skip
+    file_path: '%kernel.project_dir%'
+    include_path: null
+    # fonts, beautify_options, juice_options and juice_preserve_tags take a map
+    fonts:
+        Roboto: 'https://fonts.googleapis.com/css?family=Roboto:300,400,500,700'
+```
+
+Setting `fonts` or `beautify_options` replaces the default list. Minification is on by default, as in the published
+Laravel configuration file.
+
+## Twig Templates
+
+Templates whose name ends in `.mjml.twig` are converted to HTML when Twig renders them:
+
+```twig
+{# templates/emails/layout.mjml.twig #}
+<mjml>
+    <mj-body>
+        {% block content %}{% endblock %}
+    </mj-body>
+</mjml>
+```
+
+```twig
+{# templates/emails/signup.mjml.twig #}
+{% extends 'emails/layout.mjml.twig' %}
+
+{% block content %}
+    <mj-section>
+        <mj-column>
+            <mj-text>Welcome, {{ name }}!</mj-text>
+        </mj-column>
+    </mj-section>
+{% endblock %}
+```
+
+With [Symfony Mailer](https://symfony.com/doc/current/mailer.html#twig-html-css), use the template as the HTML template.
+Symfony generates the plain text part from the converted HTML:
+
+```php
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+
+$email = (new TemplatedEmail)
+    ->to('taylor@example.com')
+    ->subject('Welcome')
+    ->htmlTemplate('emails/signup.mjml.twig')
+    ->context(['name' => 'Taylor']);
+```
+
+Partials loaded with `include`, `include()` or `embed` become part of the outer document, which is converted once.
+
+Keep the following in mind:
+
+- A `.mjml.twig` template that extends a layout without the `.mjml.twig` suffix is not converted.
+- Rendering a single block, such as with `renderBlock()`, does not convert it.
+- A `.mjml.twig` partial included by a template without the suffix is converted on its own, so it must be a complete
+  MJML document. Name fragments without the suffix.
+- A `.mjml.twig` template can't be loaded with the `use` tag. Name block libraries without the suffix.
+
+## The Twig Filter
+
+Use the `mjml_to_html` filter to convert MJML inside any other template:
+
+```twig
+{% apply mjml_to_html %}
+    <mjml>
+        <mj-body>
+            <mj-section>
+                <mj-column>
+                    <mj-text>Hello {{ name }}</mj-text>
+                </mj-column>
+            </mj-section>
+        </mj-body>
+    </mjml>
+{% endapply %}
+```
+
+The filter's output is not escaped, so only pass it MJML that you trust. Twig still escapes the variables inside
+your templates.
+
+## Symfony Render Failures
+
+When MJML fails inside a template, Twig throws a `Twig\Error\RuntimeError`. Call `getPrevious()` to get the
+[`RenderException`](#render-failures).
 
 # Configuration
 

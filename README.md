@@ -39,6 +39,8 @@ Our MJML implementation serves as a wrapper for the official MJML API. It enable
 HTML directly within PHP, _**without the need for NodeJS**_. This package is ideal for PHP applications that wish to
 incorporate MJML without the hassle of installing NodeJS and the MJML CLI.
 
+It integrates with Laravel and Symfony, including a Twig filter and automatic rendering of `.mjml.twig` templates.
+
 ## Example
 
 ```php
@@ -91,7 +93,7 @@ bun --bun run format:check
 bun --bun run package:check
 ```
 
-Replay random test order with the reported seed by adding `--random-order-seed <seed>`. CI checks both lowest and stable Composer dependency resolutions on PHP 8.5 against Laravel 12 and 13, with randomized test order. The lowest resolution installs the oldest releases Composer accepts at or above the `illuminate/support` floors; Composer skips releases with security advisories, so it can run newer releases than those floors.
+Replay random test order with the reported seed by adding `--random-order-seed <seed>`. CI checks both lowest and stable Composer dependency resolutions on PHP 8.5 against Laravel 12 and 13, with randomized test order, and runs `tests/Symfony` against Symfony 7.4 and 8. The lowest resolution installs the oldest releases Composer accepts at or above the `illuminate/support` floors; Composer skips releases with security advisories, so it can run newer releases than those floors.
 
 Use `composer lint` and `bun --bun run format` to apply formatting. Bun is pinned in `package.json`, and formatter scripts force the Bun runtime. Keep `bun.lock` tracked; `composer.lock` remains ignored for independent library dependency resolution.
 
