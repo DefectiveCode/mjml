@@ -10,6 +10,12 @@
       "options": {
         "tabWidth": 2
       }
+    },
+    {
+      "files": ["*.plist"],
+      "options": {
+        "xmlSelfClosingSpace": false
+      }
     }
   ]
 }

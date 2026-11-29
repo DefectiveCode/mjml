@@ -12,42 +12,20 @@ prompt_version() {
     echo "Version set to: $VERSION"
 }
 
-bundle() {
-    rm -f ./build/mjml-bundled.js
-    echo "Pre-bundling..."
-    bun build ./build/mjml.ts --outfile=./build/mjml-bundled.js --target=bun --format=iife --packages=bundle --minify-whitespace --minify-syntax
-}
-
-build_macos() {
-    echo "Building macOS binaries..."
-    for target in "darwin-x64" "darwin-arm64"
-    do
-        filename="mjml-$target"
-        echo "Building: $target -> $filename"
-        bun build --compile --minify-whitespace --minify-syntax --target="bun-$target" ./build/mjml-bundled.js --outfile=./bin/"$filename"
-    done
-}
-
-build_linux_glibc() {
-    echo "Building Linux (glibc) binaries via Docker..."
-    for arch in "x64" "arm64"
-    do
-        filename="mjml-linux-$arch"
-        echo "Building: linux-$arch (glibc) -> $filename"
-        docker run --rm -v "$(pwd)":/host oven/bun:latest \
-            sh -c "cd /tmp && bun build --compile --minify-whitespace --minify-syntax --target=bun-linux-$arch /host/build/mjml-bundled.js --outfile=$filename && cp $filename /host/bin/"
-    done
-}
-
-build_linux_musl() {
-    echo "Building Linux (musl) binaries via Docker..."
-    for arch in "x64" "arm64"
-    do
-        filename="mjml-linux-$arch-musl"
-        echo "Building: linux-$arch-musl -> $filename"
-        docker run --rm -v "$(pwd)":/host oven/bun:alpine \
-            sh -c "cd /tmp && bun build --compile --minify-whitespace --minify-syntax --target=bun-linux-$arch-musl /host/build/mjml-bundled.js --outfile=$filename && cp $filename /host/bin/"
-    done
+build() {
+    local image="oven/bun:$(bun -e "console.log((await Bun.file('package.json').json()).packageManager.split('@')[1])")"
+    echo "Building binaries in $image..."
+    docker run --rm -v "$(pwd)":/host:ro -v "$(pwd)/bin":/host/bin "$image" sh -c "
+        set -e
+        cp -r /host/package.json /host/bun.lock /host/build /tmp
+        cd /tmp
+        bun install --frozen-lockfile
+        bun build ./build/mjml.ts --outfile=/tmp/mjml-bundled.js --target=bun --format=iife --packages=bundle --minify-whitespace --minify-syntax
+        for target in darwin-arm64 linux-arm64 linux-x64 linux-arm64-musl linux-x64-musl
+        do
+            bun build --compile --minify-whitespace --minify-syntax --target=bun-\$target /tmp/mjml-bundled.js --outfile=/host/bin/mjml-\$target
+        done
+    "
 }
 
 sign_macos() {
@@ -72,7 +50,6 @@ upload() {
 
 cleanup() {
     echo "Cleaning up..."
-    rm -f ./build/mjml-bundled.js
     find ./bin ! -name '.gitkeep' -type f -delete
     rm -f .*.bun-build
 }
@@ -80,11 +57,7 @@ cleanup() {
 # Main
 prompt_version
 source .env
-bun install
-bundle
-build_macos
-build_linux_glibc
-build_linux_musl
+build
 sign_macos
 upload
 cleanup
