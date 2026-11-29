@@ -13,6 +13,7 @@ use DefectiveCode\MJML\Config;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\Test;
 use DefectiveCode\MJML\ValidationLevel;
+use DefectiveCode\MJML\Exceptions\RenderException;
 use DefectiveCode\MJML\Facades\MJML as MJMLFacade;
 use Illuminate\Support\Facades\Facade as LaravelFacade;
 
@@ -165,10 +166,10 @@ class MJMLTest extends TestCase
 
         try {
             $mjml->render($largeMjml);
-        } catch (Exception $exception) {
+        } catch (RenderException $exception) {
             $exceptionThrown = true;
 
-            $this->assertSame('Invalid MJML', $exception->getMessage());
+            $this->assertSame('Invalid MJML', $exception->getOutput());
         }
 
         $this->assertTrue($exceptionThrown);
@@ -279,8 +280,6 @@ class MJMLTest extends TestCase
     #[Test]
     public function itThrowsAnExceptionIfExitCodeIsGreaterThan0(): void
     {
-        $this->expectException(Exception::class);
-
         $mjml = $this->mockShellCall();
 
         $mjml->shouldReceive('exec')
@@ -289,11 +288,19 @@ class MJMLTest extends TestCase
                 return str_contains($args, (new Config)->toJson());
             })
             ->andReturn([
-                '<html></html>',
-                1,
+                'ValidationError: Attribute PII-MARKER-7731 is illegal',
+                2,
             ]);
 
-        $mjml->render($this->validMjml);
+        try {
+            $mjml->render($this->validMjml);
+            $this->fail('A render exception was not thrown.');
+        } catch (RenderException $exception) {
+            $this->assertInstanceOf(Exception::class, $exception);
+            $this->assertSame('MJML failed to render with exit code 2.', $exception->getMessage());
+            $this->assertSame('ValidationError: Attribute PII-MARKER-7731 is illegal', $exception->getOutput());
+            $this->assertSame(2, $exception->getExitCode());
+        }
     }
 
     #[Test]
@@ -343,7 +350,7 @@ class MJMLTest extends TestCase
                 1,
             ]);
 
-        $this->assertThrows(fn () => $mjml->isValid($this->invalidMjml), Exception::class, 'Malformed MJML');
+        $this->assertThrows(fn () => $mjml->isValid($this->invalidMjml), RenderException::class, 'MJML failed to render with exit code 1.');
         $this->assertSame(ValidationLevel::skip, $mjml->getConfig()->validationLevel);
     }
 

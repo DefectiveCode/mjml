@@ -8,6 +8,7 @@ use Exception;
 use TypeError;
 use RuntimeException;
 use Illuminate\Support\Traits\ForwardsCalls;
+use DefectiveCode\MJML\Exceptions\RenderException;
 
 /**
  * @method MJML addFont(string $font, string $url)
@@ -55,8 +56,8 @@ class MJML
             $this->render($mjml);
 
             return true;
-        } catch (Exception $exception) {
-            if (str_contains($exception->getMessage(), 'ValidationError')) {
+        } catch (RenderException $exception) {
+            if (str_contains($exception->getOutput(), 'ValidationError')) {
                 return false;
             }
 
@@ -80,7 +81,7 @@ class MJML
         }
 
         if ($code > 0) {
-            throw new Exception($output);
+            throw new RenderException($output, $code);
         }
 
         if ($this->config->minify) {
