@@ -1,0 +1,95 @@
+name: Bug Report
+description: Report a bug in the package
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Most problems come from the MJML binary not matching your server, so the platform fields matter. A fix in a pull request is always welcome.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe what you saw and what you expected instead.
+      placeholder: Rendering a template throws an exception instead of returning HTML.
+    validations:
+      required: true
+  - type: textarea
+    id: how-to-reproduce
+    attributes:
+      label: How to reproduce the bug
+      description: The smallest MJML template and PHP call that show the problem, plus any `mjml` config values you changed. For install problems, the Composer commands you ran.
+      placeholder: |
+        MJML::render('<mjml><mj-body><mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section></mj-body></mjml>');
+    validations:
+      required: true
+  - type: textarea
+    id: error-output
+    attributes:
+      label: Error output
+      description: The full exception message and stack trace, or the Composer output if the binaries failed to download.
+      render: shell
+  - type: input
+    id: package-version
+    attributes:
+      label: Package version
+      description: Run `composer show defectivecode/mjml`.
+      placeholder: 4.0.0
+    validations:
+      required: true
+  - type: input
+    id: php-version
+    attributes:
+      label: PHP version
+      placeholder: 8.5.0
+    validations:
+      required: true
+  - type: input
+    id: laravel-version
+    attributes:
+      label: Laravel version
+      description: Leave empty if you use the package without Laravel.
+      placeholder: 13.32.0
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Where the code runs when the bug happens. Alpine images use musl.
+      options:
+        - macOS
+        - Linux with glibc (Ubuntu, Debian, Amazon Linux)
+        - Linux with musl (Alpine)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: architecture
+    attributes:
+      label: CPU architecture
+      description: Run `uname -m`.
+      options:
+        - arm64 / aarch64
+        - x64 / x86_64 / amd64
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: binaries
+    attributes:
+      label: Composer scripts
+      description: The `scripts` section of your `composer.json`, including any `PullBinary` entries.
+      render: json
+      placeholder: |
+        "post-autoload-dump": ["DefectiveCode\\MJML\\PullBinary::linux-x64"]
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: How PHP runs (PHP-FPM, Octane, queue worker, CLI), the Docker image or host, and any `open_basedir` or `disable_functions` restrictions.
+      placeholder: php:8.5-fpm on Docker, open_basedir unset
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything else that might help.

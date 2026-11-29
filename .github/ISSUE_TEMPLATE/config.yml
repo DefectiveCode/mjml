@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Propose a feature
+    url: https://github.com/DefectiveCode/mjml/compare
+    about: Open a pull request with the change you'd like to see
+  - name: Report a security vulnerability
+    url: https://github.com/DefectiveCode/mjml/security/policy
+    about: Email our security team instead of opening a public issue
