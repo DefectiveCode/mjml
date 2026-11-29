@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace DefectiveCode\MJML;
 
+use Twig\Environment;
 use Illuminate\Support\Arr;
+use DefectiveCode\MJML\Twig\MJMLRuntime;
+use DefectiveCode\MJML\Twig\MJMLExtension;
+use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+
+
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
@@ -67,5 +73,10 @@ class MJMLBundle extends AbstractBundle
             ->share(false);
 
         $services->alias(MJML::class, 'mjml')->public();
+
+        if (class_exists(Environment::class)) {
+            $services->set('mjml.twig.extension', MJMLExtension::class)->tag('twig.extension');
+            $services->set('mjml.twig.runtime', MJMLRuntime::class)->args([new Reference('mjml')])->tag('twig.runtime');
+        }
     }
 }
