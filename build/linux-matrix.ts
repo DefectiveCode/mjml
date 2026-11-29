@@ -19,6 +19,7 @@ type Image = {
 type Case = {
     name: string;
     command: string[];
+    input?: string;
     exitCode: number;
     contains?: string[];
     omits?: string;
@@ -45,11 +46,11 @@ const arch = values.arch as Arch;
 const target = arch === 'amd64' ? 'x64' : 'arm64';
 const work = mkdtempSync(join(tmpdir(), 'mjml-matrix-'));
 const results = resolve(values.results);
+const largeMjml = mjml(`Hello Large ${'padding '.repeat(50000)} Large End`);
 const binaries = values.binaries ? resolve(values.binaries) : await download(values.version!);
 const selected = (images as Image[]).filter(({ image }) => !values.image || values.image.includes(image));
 
 mkdirSync(results, { recursive: true });
-writeFileSync(join(work, 'large.mjml'), mjml(`Hello Large ${'padding '.repeat(5000)}`));
 writeFileSync(join(work, 'header.mjml'), '<mj-text>Ignored Include</mj-text>');
 chmodSync(work, 0o755);
 
@@ -151,7 +152,7 @@ async function runImage({ distro, image, libc, setup, wrapper }: Image) {
     }
 
     for (const testCase of wrapper ? wrapperCases(binary) : binaryCases(`/binaries/${binary}`)) {
-        const result = await docker(['exec', id, ...testCase.command]);
+        const result = await docker(['exec', '--interactive', id, ...testCase.command], testCase.input ?? '');
         const passed =
             result.exitCode === testCase.exitCode &&
             (testCase.contains ?? []).every((text) => result.stdout.includes(text)) &&
@@ -188,17 +189,30 @@ function runtimeCase(): Case {
 function binaryCases(binary: string): Case[] {
     return [
         runtimeCase(),
-        { name: 'startup', command: [binary], exitCode: 1, contains: ['No MJML content provided.'] },
-        { name: 'inline render', command: [binary, mjml('Hello Inline'), '{}'], exitCode: 0, contains: ['Hello Inline'] },
-        { name: 'large file input', command: [binary, '--mjml-file=/work/large.mjml', '{}'], exitCode: 0, contains: ['Hello Large'] },
-        { name: 'includes ignored by default', command: [binary, mjmlInclude('/work/header.mjml'), '{}'], exitCode: 0, omits: 'Ignored Include' },
+        { name: 'startup', command: [binary, '{}'], exitCode: 1, contains: ['No MJML content provided.'] },
+        { name: 'stdin render', command: [binary, '{}'], input: mjml('Hello Stdin'), exitCode: 0, contains: ['Hello Stdin'] },
+        { name: 'large stdin render', command: [binary, '{}'], input: largeMjml, exitCode: 0, contains: ['Hello Large', 'Large End', '</html>'] },
+        {
+            name: 'includes ignored by default',
+            command: [binary, '{}'],
+            input: mjmlInclude('/work/header.mjml'),
+            exitCode: 0,
+            omits: 'Ignored Include',
+        },
         {
             name: 'strict validation',
-            command: [binary, invalidMjml(), '{"validationLevel":"strict"}'],
+            command: [binary, '{"validationLevel":"strict"}'],
+            input: invalidMjml(),
             exitCode: 1,
             contains: ['ValidationError', 'mj-column cannot be used inside mj-column'],
         },
-        { name: 'invalid options JSON', command: [binary, mjml('Hello Invalid JSON'), '{bad-json'], exitCode: 1, contains: ['JSON Parse error'] },
+        {
+            name: 'invalid options JSON',
+            command: [binary, '{bad-json'],
+            input: mjml('Hello Invalid JSON'),
+            exitCode: 1,
+            contains: ['JSON Parse error'],
+        },
     ];
 }
 
@@ -213,8 +227,8 @@ function wrapperCases(binary: string): Case[] {
     return [runtimeCase(), render('wrapper render', []), render('wrapper render with open_basedir (#17)', ['-d', 'open_basedir=/project:/tmp'])];
 }
 
-async function docker(args: string[]) {
-    const child = Bun.spawn(['docker', ...args], { stderr: 'pipe', stdout: 'pipe' });
+async function docker(args: string[], input = '') {
+    const child = Bun.spawn(['docker', ...args], { stdin: new Blob([input]), stderr: 'pipe', stdout: 'pipe' });
     const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
 
     return { exitCode, stderr, stdout };

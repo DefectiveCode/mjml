@@ -67,7 +67,7 @@ class MJML
     {
         [$output, $code] = $this->exec($mjml, $this->config->toJson());
 
-        if ($code > 0) {
+        if ($code !== 0) {
             throw new RenderException($output, $code);
         }
 
@@ -118,8 +118,8 @@ class MJML
         $binary = PullBinary::resolveBinaryPath(php_uname('s'), php_uname('m'));
 
         $process = new Process([$binary, $options], input: $mjml);
-        $process->run();
+        $code = $process->run();
 
-        return [$process->getOutput().$process->getErrorOutput(), (int) $process->getExitCode()];
+        return [$code === 0 ? $process->getOutput() : $process->getOutput().$process->getErrorOutput(), $code];
     }
 }

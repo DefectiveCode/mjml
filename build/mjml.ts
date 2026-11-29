@@ -44,7 +44,7 @@ async function render() {
             htmlOutput = html(htmlOutput, beautifyOptions);
         }
 
-        console.log(htmlOutput);
+        await Bun.write(Bun.stdout, `${htmlOutput}\n`);
         process.exit(0);
     } catch (exception) {
         console.log((exception as Error).message);

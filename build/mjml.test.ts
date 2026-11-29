@@ -35,7 +35,10 @@ test('renders MJML content from stdin', async () => {
 });
 
 test('maps beautify options before formatting output', async () => {
-    const result = await runMjml(mjml('Hello Custom Beautify'), '{"beautify":true,"beautifyOptions":{"indentSize":6,"wrapAttributesIndentSize":6,"maxPreserveNewlines":0,"preserveNewlines":false}}');
+    const result = await runMjml(
+        mjml('Hello Custom Beautify'),
+        '{"beautify":true,"beautifyOptions":{"indentSize":6,"wrapAttributesIndentSize":6,"maxPreserveNewlines":0,"preserveNewlines":false}}'
+    );
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('Hello Custom Beautify');
@@ -51,7 +54,10 @@ test('maps beautify options before formatting output', async () => {
 });
 
 test('strips wrapper-only options before rendering', async () => {
-    const result = await runMjml(mjml('Hello Wrapper Options'), '{"minify":true,"minifyOptions":{"collapseWhitespace":false},"beautify":false,"beautifyOptions":{"indentSize":8}}');
+    const result = await runMjml(
+        mjml('Hello Wrapper Options'),
+        '{"minify":true,"minifyOptions":{"collapseWhitespace":false},"beautify":false,"beautifyOptions":{"indentSize":8}}'
+    );
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('Hello Wrapper Options');
@@ -117,7 +123,10 @@ test('fails when MJML validation fails', async () => {
 });
 
 test('echoes template content in validation errors', async () => {
-    const result = await runMjml('<mjml><mj-body><mj-section><mj-column><mj-text PII-MARKER-7731="x">Hello</mj-text></mj-column></mj-section></mj-body></mjml>', '{"validationLevel":"strict"}');
+    const result = await runMjml(
+        '<mjml><mj-body><mj-section><mj-column><mj-text PII-MARKER-7731="x">Hello</mj-text></mj-column></mj-section></mj-body></mjml>',
+        '{"validationLevel":"strict"}'
+    );
 
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toContain('Attribute PII-MARKER-7731 is illegal');
