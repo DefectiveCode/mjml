@@ -7,9 +7,11 @@ namespace DefectiveCode\MJML\Tests\Symfony;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Process\Process;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bridge\Twig\Mime\BodyRenderer;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Component\Filesystem\Filesystem;
 use DefectiveCode\MJML\Exceptions\RenderException;
 use DefectiveCode\MJML\Tests\Symfony\Fixtures\FakeMJML;
 
@@ -118,14 +120,16 @@ class TemplateTest extends TestCase
     }
 
     #[Test]
-    public function itConvertsFromTheCompiledTemplateCache(): void
+    public function itConvertsFromAWarmTemplateCacheInAFreshProcess(): void
     {
-        $kernel = $this->boot(['email.mjml.twig' => '<mjml/>'], twig: ['cache' => '%kernel.cache_dir%/templates']);
-        $twig = $kernel->getContainer()->get('twig');
-        $this->assertInstanceOf(Environment::class, $twig);
+        $directory = $this->boot(['email.mjml.twig' => '<mjml>first</mjml>'])->getProjectDir();
+        $render = fn (): string => (new Process([PHP_BINARY, __DIR__.'/Fixtures/render.php', $directory]))->mustRun()->getOutput();
 
-        $this->assertSame('<html>converted:<mjml/></html>', $twig->render('email.mjml.twig'));
-        $this->assertNotEmpty(glob($kernel->getCacheDir().'/templates/*/*.php'));
+        $cold = $render();
+        (new Filesystem)->dumpFile($directory.'/templates/email.mjml.twig', '<mjml>second</mjml>');
+        $warm = $render();
+
+        $this->assertSame(array_fill(0, 2, '<html>converted:<mjml>first</mjml></html>'), [$cold, $warm]);
     }
 
     #[Test]
