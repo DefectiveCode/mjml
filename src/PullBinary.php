@@ -19,6 +19,8 @@ class PullBinary
         'linux-x64-musl',
     ];
 
+    protected static ?string $libc = null;
+
     public static function resolveBinaryPath(string $operatingSystem, string $architecture): string
     {
         $architecture = self::resolveArchitecture($architecture);
@@ -128,11 +130,13 @@ class PullBinary
             return null;
         }
 
-        if (file_exists('/lib/ld-musl-aarch64.so.1') || file_exists('/lib/ld-musl-x86_64.so.1')) {
-            return 'musl';
+        if (self::$libc === null) {
+            exec('ldd --version 2>&1', $output);
+
+            self::$libc = str_contains(implode("\n", $output), 'musl') ? 'musl' : 'glibc';
         }
 
-        return 'glibc';
+        return self::$libc;
     }
 
     protected static function resolveDownloadUrl(string $operatingSystem, string $architecture): string
