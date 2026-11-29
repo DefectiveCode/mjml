@@ -422,6 +422,23 @@ class MJMLTest extends TestCase
     }
 
     #[Test]
+    public function itRemovesCommentsThatComeBeforeOutlookConditionals(): void
+    {
+        $mjml = $this->mockShellCall();
+
+        $mjml->shouldReceive('exec')
+            ->once()
+            ->andReturn([
+                '<html><!-- First comment --><p>Hello</p><!--[if mso]><table><![endif]--><!-- Second comment --><!--[if !mso]><!--><div>Content</div><!--<![endif]--></html>',
+                0,
+            ]);
+
+        $result = $mjml->minify()->removeComments()->render($this->validMjml);
+
+        $this->assertSame('<html><p>Hello</p><!--[if mso]><table><![endif]--><!--[if !mso]><!--><div>Content</div><!--<![endif]--></html>', $result);
+    }
+
+    #[Test]
     public function itPreservesOutlookMsoConditional(): void
     {
         $mjml = $this->mockShellCall();
