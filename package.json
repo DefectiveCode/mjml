@@ -12,8 +12,7 @@
   "dependencies": {
     "js-beautify": "^2.0.3",
     "lodash": "^4.18.1",
-    "mjml": "^5.4.1",
-    "snakecase": "^1.0.0"
+    "mjml": "^5.4.1"
   },
   "devDependencies": {
     "@prettier/plugin-xml": "^3.4.2",
