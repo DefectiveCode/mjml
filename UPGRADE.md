@@ -10,6 +10,9 @@ This release raises the platform requirements. The MJML engine version is unchan
    or a missing binary, now throws instead of returning `true`.
 4. The `maxPreserveNewline` beautify option is now `maxPreserveNewlines`, the name `js-beautify` reads. Rename it in a
    published `config/mjml.php` and in any `addBeautifyOption()` or `setBeautifyOptions()` calls. Its default of `0` now applies, so set it above `0` when you enable `preserveNewlines`.
+5. Render failures throw `DefectiveCode\MJML\Exceptions\RenderException`, which extends `Exception`. The exception message
+   is now `MJML failed to render with exit code {code}.` instead of the MJML binary's output. If your code reads that output
+   from `getMessage()`, such as to look for `ValidationError`, use `getOutput()` instead.
 
 ## Upgrading from 3.0 to 3.1
 
