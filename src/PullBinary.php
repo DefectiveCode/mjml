@@ -130,7 +130,13 @@ class PullBinary
             return null;
         }
 
-        return self::$libc ??= str_contains(shell_exec('ldd --version 2>&1') ?: '', 'musl') ? 'musl' : 'glibc';
+        if (self::$libc === null) {
+            exec('ldd --version 2>&1', $output);
+
+            self::$libc = str_contains(implode("\n", $output), 'musl') ? 'musl' : 'glibc';
+        }
+
+        return self::$libc;
     }
 
     protected static function resolveDownloadUrl(string $operatingSystem, string $architecture): string
