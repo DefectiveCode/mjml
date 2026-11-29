@@ -40,11 +40,9 @@
     "symfony/twig-bundle": "^7.4.5 || ^8.0.5",
     "twig/twig": "^3.21"
   },
-  "conflict": {
-    "twig/twig": "<3.21"
-  },
   "suggest": {
-    "symfony/twig-bundle": "Required to use MJML in Twig templates with Symfony."
+    "symfony/twig-bundle": "Required to use MJML in Twig templates with Symfony.",
+    "twig/twig": "Required for the mjml_to_html filter and .mjml.twig templates (^3.21)."
   },
   "extra": {
     "laravel": {
