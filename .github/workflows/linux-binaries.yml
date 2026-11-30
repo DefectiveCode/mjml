@@ -97,11 +97,8 @@ jobs:
         if: matrix.source == 'build'
         run: |
           bun install --frozen-lockfile
-          bun build ./build/mjml.ts --outfile="$RUNNER_TEMP/mjml-bundled.js" --target=bun --format=iife --packages=bundle --minify
           arch=$([ "$RUNNER_ARCH" = ARM64 ] && echo arm64 || echo x64)
-          for target in "linux-$arch" "linux-$arch-musl"; do
-            bun build --compile --minify --target="bun-$target" "$RUNNER_TEMP/mjml-bundled.js" --outfile="$RUNNER_TEMP/binaries/mjml-$target"
-          done
+          sh ./build/compile.sh "$RUNNER_TEMP/binaries" "linux-$arch" "linux-$arch-musl"
 
       - name: Test compiled binaries
         if: matrix.source == 'build'

@@ -20,11 +20,7 @@ build() {
         cp -r /host/package.json /host/bun.lock /host/build /tmp
         cd /tmp
         bun install --frozen-lockfile
-        bun build ./build/mjml.ts --outfile=/tmp/mjml-bundled.js --target=bun --format=iife --packages=bundle --minify-whitespace --minify-syntax
-        for target in darwin-arm64 linux-arm64 linux-x64 linux-arm64-musl linux-x64-musl
-        do
-            bun build --compile --minify-whitespace --minify-syntax --target=bun-\$target /tmp/mjml-bundled.js --outfile=/host/bin/mjml-\$target
-        done
+        sh ./build/compile.sh /host/bin darwin-arm64 linux-arm64 linux-x64 linux-arm64-musl linux-x64-musl
     "
 }
 
