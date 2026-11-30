@@ -24,9 +24,35 @@ This release raises the platform requirements. The MJML engine version is unchan
    `composer.json` scripts. Rendering on an Intel Mac now throws `MJML does not provide a binary for darwin-x64.`; render
    inside a Linux container such as Docker instead.
 10. Each `MJML` facade call now starts from your configuration. In 3.x, a call such as `MJML::minify()` stayed applied to
-    every later facade call in the same process. If you set options once through the facade, for example in a service
-    provider, move them to the published `config/mjml.php`. To change them while the application runs, set the config
-    instead, such as `config(['mjml.minify' => true])`; every later facade call reads it.
+    every later facade call in the same process, so in a queue worker one job's options changed every email sent after
+    it.
+
+    ```php
+    MJML::minify()->removeComments()->render($receipt);
+    MJML::render($newsletter);
+
+    // 3.x: $newsletter is also minified with comments removed.
+    // 4.x: $newsletter uses config/mjml.php; the options applied to $receipt only.
+    ```
+
+    Fluent options now apply to one chain. Use them for a one-off render, and set options you want on every render in
+    the published `config/mjml.php`:
+
+    ```php
+    // 3.x: set once, for example in a service provider, and every later call inherited it.
+    MJML::minify()->removeComments();
+
+    // 4.x: config/mjml.php
+    'minify' => true,
+    'keep_comments' => false,
+    ```
+
+    To change the defaults while the application runs, update the config. Every later facade call reads it:
+
+    ```php
+    config(['mjml.minify' => true, 'mjml.keep_comments' => false]);
+    ```
+
 11. `MJML::exec()` now takes the template and the options JSON as two arguments, and the protected input-file methods
     (`writeLargeMjmlToInputFile()`, `createInputFile()`, `writeInputFile()` and `deleteInputFile()`) are removed. Update
     any subclass or test mock that overrides them.
