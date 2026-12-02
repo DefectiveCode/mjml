@@ -13,7 +13,7 @@
         "@prettier/plugin-xml": "^3.4.2",
         "@types/bun": "^1.4.5",
         "@types/js-beautify": "^1.14.3",
-        "@types/lodash": "^4.17.27",
+        "@types/lodash": "^4.17.28",
         "@types/mjml": "^5.4.2",
         "prettier": "^3.10.1",
         "prettier-package-json": "^2.8.0",
@@ -38,7 +38,7 @@
 
     "@types/js-beautify": ["@types/js-beautify@1.14.3", "", {}, "sha512-FMbQHz+qd9DoGvgLHxeqqVPaNRffpIu5ZjozwV8hf9JAGpIOzuAf4wGbRSo8LNITHqGjmmVjaMggTT5P4v4IHg=="],
 
-    "@types/lodash": ["@types/lodash@4.17.27", "", {}, "sha512-VenMRv/eKNrspX9v3H4dbmjsrnCOYdYBG3kxXKk3dG6X+urBGcj2Prww3xw1U5K4FV/mE4h5GbWd0szEKf+9ew=="],
+    "@types/lodash": ["@types/lodash@4.17.28", "", {}, "sha512-2iP9dTMtHQOGZq086o7CyIVz5h3hCS7xqG1dZg3hfbxqcB5/ZaFD+vOp9ebR8YlbCQr84OQjBiv/qgITjHSrYA=="],
 
     "@types/mjml": ["@types/mjml@5.4.2", "", { "dependencies": { "@types/mjml-core": "~5.1" } }, "sha512-f3Ueveyh+m1gD5jYVbUJhHAGBIhexi+N+XHqiuCyfkWixOWSiUTNSxuGt/NGlxNNePlqgV3BeJFsquGQQfXN7A=="],
 
