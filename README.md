@@ -99,7 +99,7 @@ Use `composer lint` and `bun --bun run format` to apply formatting. Bun is pinne
 
 The renderer lives in `build/mjml.ts`. `build/build.sh` is the release script, not a local compile helper: it prompts for a version and rewrites `VERSION`, builds every platform binary inside the `oven/bun` Docker image matching the Bun version pinned in `package.json`, signs and notarizes the macOS ARM64 binary, uploads the binaries to Cloudflare R2, and then deletes the local build artifacts, including the binaries in `bin/`.
 
-For releases, install Wrangler and set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the release environment. The token needs write access to the `defectivecode-packages` bucket.
+For releases, install Wrangler and set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` alongside the signing settings in `.env`. The token needs write access to the `defectivecode-packages` bucket.
 
 `build/compile.sh <outdir> <target>...` compiles the binaries with bytecode. The release script and the Linux binaries workflow both use it, so the tested binaries match the released ones.
 

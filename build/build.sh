@@ -58,6 +58,7 @@ cleanup() {
 # Main
 source .env
 : "${CLOUDFLARE_ACCOUNT_ID:?}" "${CLOUDFLARE_API_TOKEN:?}"
+bun run --bun wrangler --version
 prompt_version
 build
 sign_macos
