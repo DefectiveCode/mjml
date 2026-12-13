@@ -2,6 +2,8 @@
 
 set -e
 
+targets=(darwin-arm64 linux-arm64 linux-x64 linux-arm64-musl linux-x64-musl)
+
 prompt_version() {
     read -p "Enter version for this release: " VERSION
     if [ -z "$VERSION" ]; then
@@ -20,7 +22,7 @@ build() {
         cp -r /host/package.json /host/bun.lock /host/build /tmp
         cd /tmp
         bun install --frozen-lockfile
-        sh ./build/compile.sh /host/bin darwin-arm64 linux-arm64 linux-x64 linux-arm64-musl linux-x64-musl
+        sh ./build/compile.sh /host/bin ${targets[*]}
     "
 }
 
@@ -35,13 +37,16 @@ sign_macos() {
 }
 
 upload() {
-    echo "Uploading to DigitalOcean Spaces..."
-    s3cmd --host https://nyc3.digitaloceanspaces.com \
-        --host-bucket "defectivecode-packages.nyc3.digitaloceanspaces.com" \
-        --acl-public \
-        --access_key "$SPACES_KEY" \
-        --secret_key "$SPACES_SECRET" \
-        sync ./bin/mjml* s3://defectivecode-packages/packages/mjml/"$VERSION"/
+    echo "Uploading to Cloudflare R2..."
+    export CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
+    for target in "${targets[@]}"
+    do
+        local binary="mjml-$target"
+        bun run --bun wrangler r2 object put "defectivecode-packages/packages/mjml/$VERSION/$binary" \
+            --remote --file "./bin/$binary" \
+            --content-type "$(file -b --mime-type "./bin/$binary")" \
+            --cache-control "public, max-age=604800, no-transform"
+    done
 }
 
 cleanup() {
@@ -51,8 +56,10 @@ cleanup() {
 }
 
 # Main
-prompt_version
 source .env
+: "${CLOUDFLARE_ACCOUNT_ID:?}" "${CLOUDFLARE_API_TOKEN:?}"
+bun run --bun wrangler --version
+prompt_version
 build
 sign_macos
 upload
