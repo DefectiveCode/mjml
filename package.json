@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@prettier/plugin-xml": "^3.4.2",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/js-beautify": "^1.14.3",
     "@types/lodash": "^4.17.28",
     "@types/mjml": "^5.4.2",
